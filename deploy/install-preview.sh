@@ -4,6 +4,7 @@ cd /opt/simple-life
 test -f app.jar
 test -f java21.tar.gz
 if ! test -x java/bin/java; then
+  install -d -m 755 java
   tar -xzf java21.tar.gz -C java --strip-components=1
 fi
 id simplelife >/dev/null 2>&1 || useradd --system --home-dir /var/lib/simple-life --shell /sbin/nologin simplelife
