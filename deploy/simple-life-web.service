@@ -1,0 +1,11 @@
+[Unit]
+Description=Simple Life private website preview
+After=network.target
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/nginx -t -c /opt/simple-life/deploy/nginx.conf
+ExecStart=/usr/sbin/nginx -c /opt/simple-life/deploy/nginx.conf -g "daemon off;"
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Build output and dependencies
+backend/target/
+frontend/node_modules/
+frontend/dist/
+.m2repo/
+.npm-cache/
+.playwright-mcp/
+hs_err_pid*.log
+
+# Local runtime data
+*.db
+*.db-shm
+*.db-wal

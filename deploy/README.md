@@ -1,0 +1,23 @@
+# Alibaba Cloud private preview
+
+Domain: `simplelifesimplelove.net.cn`. ICP filing submitted and under review (user confirmed 2026-10-10). Public DNS/HTTPS activation is pending; keep the loopback-only listener until launch is ready.
+
+Pet home entry: `/home.html`. Desktop integration contract: `PET-HOME-CONTRACT.md`. Paid skins and AI plans are disabled until pricing, entitlements, metering and payment integration are implemented.
+
+The server uses Nginx and Java 21 managed by systemd. Docker Hub was unreachable during setup.
+
+- Website: `/opt/simple-life/portal`
+- Memory frontend: `/opt/simple-life/frontend`, built using `npm run build -- --base=/memory/`
+- Backend: `/opt/simple-life/app.jar`
+- Environment: `/etc/simple-life/api.env` (root-only; never commit)
+- Persistent preview SQLite database: `/var/lib/simple-life/memory.db`
+- Listener: `127.0.0.1:8090`; backend: `127.0.0.1:8080`
+- Services: `simple-life-web`, `simple-life-api`
+
+Build the backend using `mvn package`. Transfer the jar, frontend build, portal and deploy directory to `/opt/simple-life`, then run `bash /opt/simple-life/deploy/install-preview.sh`. The script preserves existing secrets and data. Java 21 must already be downloaded to `/opt/simple-life/java21.tar.gz` from the official Corretto distribution.
+
+Set `DEEPSEEK_API_KEY` in the server environment file and restart `simple-life-api` to enable AI calls. No personal local data or credentials are included in the deployment.
+
+Use an authenticated tunnel for private preview. Do not expose the preview listener publicly. Before public launch, configure a domain, required filing, HTTPS, production PostgreSQL and database backups. The desktop download remains unavailable pending release review; only preview images are published.
+
+Inspect status with `systemctl status simple-life-api simple-life-web`; inspect backend logs with `journalctl -u simple-life-api -n 100 --no-pager`. Stop preview with `systemctl stop simple-life-api simple-life-web`.
