@@ -21,3 +21,13 @@ Set `DEEPSEEK_API_KEY` in the server environment file and restart `simple-life-a
 Use an authenticated tunnel for private preview. Do not expose the preview listener publicly. Before public launch, configure a domain, required filing, HTTPS, production PostgreSQL and database backups. The desktop download remains unavailable pending release review; only preview images are published.
 
 Inspect status with `systemctl status simple-life-api simple-life-web`; inspect backend logs with `journalctl -u simple-life-api -n 100 --no-pager`. Stop preview with `systemctl stop simple-life-api simple-life-web`.
+
+## Automatic private-preview deployment
+
+`.github/workflows/deploy-preview.yml` builds and tests every update to `main`, then deploys through the repository-scoped GitHub Actions runner labeled `simple-life-preview`. Pull requests never run deployment jobs on the server.
+
+The runner account can execute only `/usr/local/sbin/deploy-simple-life` through `sudo`. The root-owned command uses the fixed checkout at `/opt/actions-runner/_work/simple-life-website/simple-life-website`, backs up the current release and stopped SQLite data, preserves `/etc/simple-life/api.env`, and restores the previous release when deployment or health checks fail.
+
+Automatic backups are stored below `/opt/simple-life/backups/deploy-*`. Review retention periodically; the deployment command does not delete backups automatically.
+
+The one-time runner bootstrap is documented by `install-github-runner.sh`. It verifies the official runner archive checksum, registers a repository-scoped service account, installs the narrowly scoped sudo rule, and removes the short-lived registration token when finished.
