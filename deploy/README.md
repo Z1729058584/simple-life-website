@@ -18,7 +18,11 @@ Build the backend using `mvn package`. Transfer the jar, frontend build, portal 
 
 Set `DEEPSEEK_API_KEY` in the server environment file and restart `simple-life-api` to enable AI calls. No personal local data or credentials are included in the deployment.
 
-Use an authenticated tunnel for private preview. Do not expose the preview listener publicly. Before public launch, configure a domain, required filing, HTTPS, production PostgreSQL and database backups. The desktop download remains unavailable pending release review; only preview images are published.
+Use an authenticated tunnel for private preview. Do not expose the preview listener publicly. Before public launch, configure a domain, required filing, HTTPS, production PostgreSQL and database backups.
+
+Desktop release archives live in `/opt/simple-life/downloads`, outside the atomic website release directories, and are served from `/downloads/<filename>` without directory listing. Record the public filename, size and SHA-256 digest in the portal before enabling a download link. The current Windows archive is unsigned and must be labeled as a preview build until code signing is available.
+
+For local Vite preview, keep the current archive in `.local-downloads/` at the repository root. Vite serves only the configured filename from this Git-ignored directory; a missing archive returns 404 rather than an HTML fallback. The current archive is `XiaoQiangPet-v2.12.15-windows-x64.zip`, 177310790 bytes, SHA-256 `cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878`.
 
 Inspect status with `systemctl status simple-life-api simple-life-web`; inspect backend logs with `journalctl -u simple-life-api -n 100 --no-pager`. Stop preview with `systemctl stop simple-life-api simple-life-web`.
 

@@ -33,6 +33,7 @@ failed_root="$app_root/releases/failed-$stamp"
 
 test ! -e "$release_root"
 test ! -e "$backup_root"
+install -d -o root -g root -m 755 "$app_root/downloads"
 install -d -m 700 "$release_root" "$backup_root"
 install -d -m 755 "$release_root/portal" "$release_root/frontend" "$release_root/deploy"
 

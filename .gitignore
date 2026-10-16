@@ -17,6 +17,7 @@ frontend/dist/
 .m2repo/
 .npm-cache/
 .playwright-mcp/
+.local-downloads/
 hs_err_pid*.log
 
 # Local runtime data

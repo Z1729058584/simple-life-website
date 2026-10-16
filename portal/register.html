@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>注册宠物小家 · 简单生活简单爱</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/redesign.css">
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/home-polish.css">
+  <script src="/register.js" defer></script>
+</head>
+<body class="pet-home-page">
+  <header>
+    <a class="brand" href="/">简单生活简单爱<span>属于你和它的线上小家</span></a>
+    <nav><a href="/">发现桌宠</a><a href="/manual.html">手册</a><a href="/home.html">登录</a></nav>
+  </header>
+  <main class="home-main">
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="auth">
+      <div class="auth-scene register-scene" aria-hidden="true"><span>从今天开始，收藏你们的故事。</span></div>
+      <div class="auth-content">
+        <p class="eyebrow">CREATE A LITTLE HOME</p>
+        <h1>为你们，<br>建一个小家。</h1>
+        <p>注册后可以保存宠物档案、共同回忆和内置照片。内容默认仅自己可见。</p>
+        <form id="register-form">
+          <label>邮箱<input name="email" type="email" autocomplete="username" required maxlength="320"></label>
+          <label>密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+          <label>确认密码<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+          <p class="form-hint">密码至少 8 位。请勿使用其他网站正在使用的密码。</p>
+          <div class="actions">
+            <button type="submit">创建账号 <span aria-hidden="true">→</span></button>
+            <a href="/home.html" class="button-link secondary">已有账号，去登录</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer><span>简单生活简单爱</span><span>给每一段陪伴，留一点位置。</span></footer>
+</body>
+</html>

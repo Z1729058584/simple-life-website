@@ -8,6 +8,7 @@ if ! test -x java/bin/java; then
   tar -xzf java21.tar.gz -C java --strip-components=1
 fi
 id simplelife >/dev/null 2>&1 || useradd --system --home-dir /var/lib/simple-life --shell /sbin/nologin simplelife
+install -d -m 755 /opt/simple-life/downloads
 install -d -m 700 -o simplelife -g simplelife /var/lib/simple-life
 install -d -m 700 /etc/simple-life
 if ! test -f /etc/simple-life/api.env; then

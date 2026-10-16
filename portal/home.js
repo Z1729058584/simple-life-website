@@ -53,7 +53,7 @@ function render() {
 }
 async function save(home){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice('已保存');}
 async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);}}
-$('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),action=e.submitter?.value || 'login';mutate(async()=>{const result=await api(`/api/auth/${action}`,{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();await load();notice('欢迎回家');});};
+$('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();await load();notice('欢迎回家');});};
 $('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(()=>save({...current.home,name:f.get('name'),personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')}));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
