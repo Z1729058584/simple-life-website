@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const publicId = new URLSearchParams(location.search).get('p');
+const returnTo = new URLSearchParams(location.search).get('next') === '/claim.html' ? '/claim.html' : null;
+if (returnTo) document.querySelector('a[href="/register.html"]').href = '/register.html?next=%2Fclaim.html';
 let token = sessionStorage.getItem('pet-home-token') || '';
 let current;
 let noticeTimer;
@@ -53,10 +55,10 @@ function render() {
 }
 async function save(home){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice('已保存');}
 async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);}}
-$('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();await load();notice('欢迎回家');});};
+$('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
 $('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(()=>save({...current.home,name:f.get('name'),personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')}));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});
 async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();}
-if(publicId || token)load().catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});
+if(publicId || token)load().then(()=>{if(returnTo && !publicId)location.replace(returnTo);}).catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});

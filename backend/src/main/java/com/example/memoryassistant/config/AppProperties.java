@@ -15,7 +15,7 @@ public class AppProperties {
     private String deepseekBaseUrl = "https://api.deepseek.com";
     private String deepseekApiKey = "";
     private String deepseekModel = "deepseek-flash";
-    private List<String> allowedOrigins = List.of("http://localhost:5173", "http://127.0.0.1:5173");
+    private List<String> allowedOrigins = List.of("http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:4174");
     private int recentTurnsLimit = 6;
     private int memoryLimit = 5;
     private boolean memoryDecayEnabled = true;
@@ -26,4 +26,5 @@ public class AppProperties {
     private int ongoingTaskTtlDays = 45;
     private String jwtSecret = "local-development-secret-change-before-deploying";
     private int jwtExpirationDays = 30;
+    private String petDownloadFile = ".local-downloads/XiaoQiangPet-v2.12.15-windows-x64.zip";
 }

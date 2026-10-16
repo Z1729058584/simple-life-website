@@ -1,0 +1,30 @@
+[hidden]{display:none!important}
+.claim-page{background:#f7faf5;color:#244437}
+.claim-page main{max-width:1160px;margin:auto;padding:64px 32px 28px}
+.claim-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(380px,.95fr);align-items:stretch;gap:0;border:1px solid #dce8dd;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 26px 70px #234c3420}
+.claim-scene{position:relative;min-height:640px;background:#d5e5dc}
+.claim-scene img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.claim-scene figcaption{position:absolute;left:24px;bottom:24px;max-width:80%;padding:12px 18px;border-radius:8px;background:#fffef8ec;color:#476552;font-size:13px}
+.claim-card{padding:46px 44px 32px}
+.claim-card h1{font-size:42px;line-height:1.34;margin:12px 0 18px;color:#244437}
+.claim-lead{font-size:15px;color:#617b69}
+.claim-steps{counter-reset:step;list-style:none;margin:28px 0;padding:0;display:grid;gap:12px}
+.claim-steps li{counter-increment:step;display:flex;align-items:center;gap:13px;font-size:14px;color:#506d5c}
+.claim-steps li:before{content:counter(step);display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;background:#e5efe8;color:#39674c;font-size:12px;font-weight:700}
+#claim-notice{min-height:22px;margin:14px 0;color:#925231;font-size:14px}
+#claim-loading,#claim-guest,#claim-ready,#claim-owned{padding:16px 0;border-top:1px solid #e3ebe5}
+#claim-guest p,#claim-ready p,#claim-owned p{font-size:14px;margin:0 0 14px}
+.claim-actions{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.claim-actions .button{margin:0}
+.claim-card button{display:inline-flex;align-items:center;gap:20px;border:0;border-radius:6px;padding:14px 22px;background:#286343;color:#fff;font:inherit;cursor:pointer}
+.claim-card button:hover{background:#174e31}
+.claim-card button:disabled{opacity:.6;cursor:wait}
+.claim-card button:focus-visible{outline:3px solid #db8365;outline-offset:3px}
+.claim-success{color:#286343!important;font-weight:700}
+#claim-owned .text-link{margin-left:20px}
+.claim-fineprint{font-size:11px;line-height:1.8;color:#819487;overflow-wrap:anywhere;margin-top:25px}
+.claim-fineprint span{font-family:ui-monospace,monospace}
+.claim-aftercare{text-align:center;font-size:14px;color:#647b6b;margin:34px 0 8px}
+.claim-aftercare a{text-decoration:underline;color:#286343}
+.claim-aftercare code{font-family:ui-monospace,monospace}
+@media(max-width:850px){.claim-page main{padding:24px 18px}.claim-layout{grid-template-columns:1fr}.claim-scene{min-height:260px;height:32vh}.claim-card{padding:30px 25px}.claim-card h1{font-size:34px}#claim-owned .text-link{display:block;margin:8px 0 0}}

@@ -1,5 +1,11 @@
 const form = document.getElementById('register-form');
 const notice = document.getElementById('notice');
+const returnTo = new URLSearchParams(location.search).get('next') === '/claim.html' ? '/claim.html' : '/home.html';
+if (returnTo === '/claim.html') {
+  document.querySelectorAll('a[href="/home.html"]').forEach((link) => {
+    link.href = '/home.html?next=%2Fclaim.html';
+  });
+}
 
 function showNotice(message) {
   notice.textContent = message;
@@ -29,7 +35,7 @@ form.addEventListener('submit', async (event) => {
     try { result = JSON.parse(text); } catch { throw new Error(`服务暂不可用（${response.status}），请稍后重试`); }
     if (!response.ok) throw new Error(result.message || '注册失败，请稍后重试');
     sessionStorage.setItem('pet-home-token', result.token);
-    location.replace('/home.html');
+    location.replace(returnTo);
   } catch (error) {
     showNotice(error.message);
     button.disabled = false;

@@ -6,6 +6,7 @@ User=simplelife
 Group=simplelife
 WorkingDirectory=/var/lib/simple-life
 EnvironmentFile=/etc/simple-life/api.env
+Environment=PET_DOWNLOAD_FILE=/opt/simple-life/downloads/XiaoQiangPet-v2.12.15-windows-x64.zip
 ExecStart=/opt/simple-life/java/bin/java -Xms128m -Xmx384m -XX:MaxMetaspaceSize=192m -XX:+ExitOnOutOfMemoryError -jar /opt/simple-life/app.jar
 Restart=on-failure
 RestartSec=5

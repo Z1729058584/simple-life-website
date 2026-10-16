@@ -8,8 +8,12 @@ Implemented APIs (Bearer JWT from existing /api/auth/login or /register):
 - GET /api/pet-home/export: free owner export, including private entries.
 - GET /api/public/pet-homes/{publicId}: anonymous; requires published=true and filters out every entry without shared=true. Name, personality and likes are public once enabled.
 - Browser share route: /home.html?p={publicId}.
+- GET /api/pets/claim: owner-only claim status; POST /api/pets/claim: idempotent free claim of the classic XiaoQiang pet.
+- POST /api/pets/download-ticket: owner-only, available after claim; returns a 15-minute URL. GET /api/pets/download?ticket=... streams the current Windows archive after verifying that ticket and the saved claim. The direct archive path is unavailable over HTTP.
 
 Default: private, classic skin, lastSyncedAt=null. These endpoints do not claim desktop sync is implemented. The gallery is selected built-in art, not a user-file upload system. Desktop must not upload credentials, local files, or chat transcripts automatically. The current aggregate PUT API is for the website; do not have desktop blindly overwrite it.
+
+Claiming is a website account record and download gate. The current desktop build does not authenticate with the website, so a claim does not yet sync a desktop pet into the cloud home or enforce ownership inside the offline app.
 
 Next desktop integration requires a versioned device registration and consented sync protocol, server timestamps, conflict handling and revocation. Do not ship desktop using cloud JWTs embedded in a release.
 

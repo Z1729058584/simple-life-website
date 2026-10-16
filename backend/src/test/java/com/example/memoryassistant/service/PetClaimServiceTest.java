@@ -1,0 +1,57 @@
+package com.example.memoryassistant.service;
+
+import com.example.memoryassistant.config.AppProperties;
+import com.example.memoryassistant.entity.PetClaimEntity;
+import com.example.memoryassistant.repository.PetClaimRepository;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.security.access.AccessDeniedException;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class PetClaimServiceTest {
+    @TempDir Path temporary;
+    final PetClaimRepository repository = mock(PetClaimRepository.class);
+
+    private PetClaimService service(Path archive) {
+        AppProperties properties = new AppProperties();
+        properties.setJwtSecret("unit-test-secret");
+        properties.setPetDownloadFile(archive.toString());
+        return new PetClaimService(repository, properties);
+    }
+
+    @Test void claimingOnceCreatesOneAccountRecord() {
+        when(repository.findById("owner")).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        PetClaimService claims = service(temporary.resolve("missing.zip"));
+        assertTrue(claims.claim("owner").claimed());
+        verify(repository).saveAndFlush(argThat(entity -> entity.getUserId().equals("owner")));
+    }
+
+    @Test void existingClaimIsIdempotent() {
+        PetClaimEntity saved = new PetClaimEntity();
+        saved.setUserId("owner");
+        saved.setClaimedAt(LocalDateTime.now());
+        when(repository.findById("owner")).thenReturn(Optional.of(saved));
+        assertTrue(service(temporary.resolve("missing.zip")).claim("owner").claimed());
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test void downloadRequiresClaimAndValidTicket() throws Exception {
+        Path archive = Files.write(temporary.resolve("pet.zip"), new byte[]{'P', 'K'});
+        PetClaimService claims = service(archive);
+        assertThrows(AccessDeniedException.class, () -> claims.ticket("unclaimed"));
+        when(repository.existsById("owner")).thenReturn(true);
+        String url = claims.ticket("owner").url();
+        String ticket = url.substring(url.indexOf("ticket=") + 7);
+        assertEquals(archive.toAbsolutePath(), claims.download(ticket));
+        assertThrows(AccessDeniedException.class, () -> claims.download(ticket + "bad"));
+        when(repository.existsById("owner")).thenReturn(false);
+        assertThrows(AccessDeniedException.class, () -> claims.download(ticket));
+    }
+}
