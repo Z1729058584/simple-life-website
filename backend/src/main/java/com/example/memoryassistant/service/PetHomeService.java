@@ -5,6 +5,8 @@ import com.example.memoryassistant.model.PetHomeDocument;
 import com.example.memoryassistant.repository.PetHomeRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,13 @@ public class PetHomeService {
     }
     @Transactional
     public View save(String userId, Long expectedVersion, PetHomeDocument document) {
+        return saveDocument(userId, expectedVersion, document, false);
+    }
+    @Transactional
+    public View saveFromDesktop(String userId, Long expectedVersion, PetHomeDocument document) {
+        return saveDocument(userId, expectedVersion, document, true);
+    }
+    private View saveDocument(String userId, Long expectedVersion, PetHomeDocument document, boolean fromDesktop) {
         PetHomeEntity entity = homes.findById(userId).orElseGet(() -> {
             PetHomeEntity created = new PetHomeEntity();
             created.setUserId(userId);
@@ -40,6 +49,7 @@ public class PetHomeService {
         } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("小家资料格式错误");
         }
+        if (fromDesktop) entity.setLastSyncedAt(LocalDateTime.now(ZoneOffset.UTC));
         return view(homes.saveAndFlush(entity));
     }
     public View shared(String publicId) {
@@ -54,7 +64,8 @@ public class PetHomeService {
     private View view(PetHomeEntity entity) {
         try {
             return new View(entity.getPublicId(), entity.getVersion(),
-                json.readValue(entity.getDocument(), PetHomeDocument.class), "classic", null);
+                json.readValue(entity.getDocument(), PetHomeDocument.class), "classic",
+                entity.getLastSyncedAt() == null ? null : entity.getLastSyncedAt().atOffset(ZoneOffset.UTC).toString());
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("无法读取小家资料", ex);
         }

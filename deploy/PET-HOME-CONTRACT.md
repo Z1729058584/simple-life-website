@@ -11,11 +11,20 @@ Implemented APIs (Bearer JWT from existing /api/auth/login or /register):
 - GET /api/pets/claim: owner-only claim status; POST /api/pets/claim: idempotent free claim of the classic XiaoQiang pet.
 - POST /api/pets/download-ticket: owner-only, available after claim; returns a 15-minute URL. GET /api/pets/download?ticket=... streams the current Windows archive after verifying that ticket and the saved claim. The direct archive path is unavailable over HTTP.
 
-Default: private, classic skin, lastSyncedAt=null. These endpoints do not claim desktop sync is implemented. The gallery is selected built-in art, not a user-file upload system. Desktop must not upload credentials, local files, or chat transcripts automatically. The current aggregate PUT API is for the website; do not have desktop blindly overwrite it.
+Default: private, classic skin, lastSyncedAt=null. The gallery is selected built-in art, not a user-file upload system. Desktop must not upload credentials, local files, or chat transcripts automatically. The current aggregate PUT API is for the website; do not have desktop blindly overwrite it.
 
 Claiming is a website account record and download gate. The current desktop build does not authenticate with the website, so a claim does not yet sync a desktop pet into the cloud home or enforce ownership inside the offline app.
 
-Next desktop integration requires a versioned device registration and consented sync protocol, server timestamps, conflict handling and revocation. Do not ship desktop using cloud JWTs embedded in a release.
+## Desktop pairing and consented home sync (server contract, client pending)
+
+The website backend now provides a narrowly scoped device protocol. These routes are **not a completed desktop integration** until the separate `xiaoqiang-pet` client implements them and the site has reachable HTTPS. Never embed the website account JWT or a shared secret in a release.
+
+1. After logging in and claiming the free pet, the account owner explicitly requests `POST /api/pets/device-pairing` with their website Bearer JWT. The response contains a one-time 43-character `code` and UTC `expiresAt` (10 minutes). Show the code only to the owner over HTTPS, and let them copy it into the desktop app. Only a SHA-256 hash of the code is stored on the server.
+2. With user consent, the desktop sends `POST /api/desktop/pair` with `{ "code": "...", "deviceName": "..." }`. The one-time response contains `{ "token": "...", "deviceId": "..." }`. The 43-character random token is shown exactly once; only its hash is stored server-side. Store it using Windows DPAPI or the OS credential store, never in an installer, repository, log, URL, or browser local storage.
+3. The desktop calls `GET /api/desktop/pet-home` and `PUT /api/desktop/pet-home` with `X-Pet-Device-Token: <token>`. PUT body is `{ "version": <GET version or null>, "home": <PetHomeDocument> }`. GET first, merge only fields the user explicitly selected for sync, preserve `published` and each entry's `shared` flag, then PUT. A stale version is rejected; fetch and let the user resolve the conflict rather than overwriting cloud data. A successful desktop PUT updates `lastSyncedAt`; browser edits do not.
+4. The owner lists `GET /api/pets/devices` and revokes `DELETE /api/pets/devices/{id}` using website Bearer JWT. Clearing account data removes devices; deleting an account also removes the claim. An unpaired, expired, revoked, or unknown device token cannot use desktop routes.
+
+The device token grants only the dedicated `/api/desktop/pet-home` routes, not chat, account, memory, payments, or website ownership APIs. The desktop must offer separate opt-in controls for each data class. This first protocol supports structured profile and built-in-art entries only; arbitrary photos, local game state, chat transcripts, and skins are not uploaded or granted. A website claim does not activate or police existing offline desktop builds.
 
 Commerce is not active. Orange longhair skin is planned paid content; no entitlement is granted by selecting gallery art. Prices, free AI quota, renewal rules, metering and payment provider remain undecided. No orders, payment callbacks or AI credit grants are implemented. The desktop must later enforce server-issued entitlements; the website alone cannot lock existing offline builds.
 

@@ -3,6 +3,7 @@ package com.example.memoryassistant.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Getter
@@ -18,4 +19,5 @@ public class PetHomeEntity {
     private String document;
     @Version
     private Long version;
+    private LocalDateTime lastSyncedAt;
 }

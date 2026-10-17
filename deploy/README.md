@@ -30,6 +30,8 @@ Inspect status with `systemctl status simple-life-api simple-life-web`; inspect 
 
 `.github/workflows/deploy-preview.yml` builds and tests every update to `main`, then deploys through the repository-scoped GitHub Actions runner labeled `simple-life-preview`. Pull requests never run deployment jobs on the server.
 
+Because the Alibaba runner sometimes times out connecting to `github.com:443`, checkout has up to three independent attempts and then verifies that the checked-out SHA exactly matches the triggering commit. A failed checkout never falls through to a stale workspace deployment. This mitigates intermittent connectivity, not a persistent network outage; inspect runner logs and outbound routing if all three attempts fail.
+
 The runner account can execute only `/usr/local/sbin/deploy-simple-life` through `sudo`. The root-owned command uses the fixed checkout at `/opt/actions-runner/_work/simple-life-website/simple-life-website`, backs up the current release and stopped SQLite data, preserves `/etc/simple-life/api.env`, and restores the previous release when deployment or health checks fail.
 
 Automatic backups are stored below `/opt/simple-life/backups/deploy-*`. Review retention periodically; the deployment command does not delete backups automatically.

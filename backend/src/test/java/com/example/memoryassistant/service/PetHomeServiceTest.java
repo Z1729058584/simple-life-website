@@ -51,4 +51,12 @@ class PetHomeServiceTest {
         assertEquals(List.of(),service.read("other").home().entries());
         verify(repository).findById("other");verify(repository,never()).findByPublicId(any());
     }
+    @Test void desktopWriteRecordsSyncTimeButBrowserWriteDoesNot() {
+        var entity = new PetHomeEntity();
+        entity.setUserId("owner");
+        when(repository.findById("owner")).thenReturn(Optional.of(entity));
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        assertNull(service.save("owner", null, PetHomeDocument.empty()).lastSyncedAt());
+        assertNotNull(service.saveFromDesktop("owner", null, PetHomeDocument.empty()).lastSyncedAt());
+    }
 }

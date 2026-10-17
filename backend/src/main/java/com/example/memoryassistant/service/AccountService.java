@@ -19,17 +19,23 @@ public class AccountService {
     private final MemoryRepository memoryRepository;
     private final ConversationTurnRepository conversationRepository;
     private final com.example.memoryassistant.repository.PetHomeRepository petHomeRepository;
+    private final com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository;
+    private final com.example.memoryassistant.repository.PetClaimRepository petClaimRepository;
 
     public AccountService(
         UserRepository userRepository,
         MemoryRepository memoryRepository,
         ConversationTurnRepository conversationRepository,
-        com.example.memoryassistant.repository.PetHomeRepository petHomeRepository
+        com.example.memoryassistant.repository.PetHomeRepository petHomeRepository,
+        com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository,
+        com.example.memoryassistant.repository.PetClaimRepository petClaimRepository
     ) {
         this.userRepository = userRepository;
         this.memoryRepository = memoryRepository;
         this.conversationRepository = conversationRepository;
         this.petHomeRepository = petHomeRepository;
+        this.petDeviceRepository = petDeviceRepository;
+        this.petClaimRepository = petClaimRepository;
     }
 
     public AccountExport export(String userId) {
@@ -47,6 +53,7 @@ public class AccountService {
 
     @Transactional
     public void clearData(String userId) {
+        petDeviceRepository.deleteByUserId(userId);
         petHomeRepository.findById(userId).ifPresent(petHomeRepository::delete);
         conversationRepository.deleteByUserId(userId);
         memoryRepository.deleteByUserId(userId);
@@ -55,6 +62,7 @@ public class AccountService {
     @Transactional
     public void deleteAccount(String userId) {
         clearData(userId);
+        petClaimRepository.deleteById(userId);
         userRepository.deleteById(userId);
     }
 }

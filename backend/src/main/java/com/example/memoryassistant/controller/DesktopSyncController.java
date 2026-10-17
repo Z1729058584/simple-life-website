@@ -1,0 +1,49 @@
+package com.example.memoryassistant.controller;
+
+import com.example.memoryassistant.model.PetHomeDocument;
+import com.example.memoryassistant.service.PetDeviceService;
+import com.example.memoryassistant.service.PetHomeService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/desktop")
+public class DesktopSyncController {
+    private final PetDeviceService devices;
+    private final PetHomeService homes;
+    public DesktopSyncController(PetDeviceService devices, PetHomeService homes) {
+        this.devices = devices;
+        this.homes = homes;
+    }
+
+    public record PairRequest(@NotBlank String code, @NotBlank @Size(max = 60) String deviceName) {}
+    public record Update(Long version, @Valid @NotNull PetHomeDocument home) {}
+
+    @PostMapping("/pair")
+    public ResponseEntity<PetDeviceService.Activation> pair(@Valid @RequestBody PairRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(devices.activate(request.code(), request.deviceName()));
+    }
+
+    @GetMapping("/pet-home")
+    public PetHomeService.View read(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        return homes.read(devices.requireOwner(token));
+    }
+
+    @PutMapping("/pet-home")
+    public PetHomeService.View save(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
+                                    @Valid @RequestBody Update request) {
+        return homes.saveFromDesktop(devices.requireOwner(token), request.version(), request.home());
+    }
+}
