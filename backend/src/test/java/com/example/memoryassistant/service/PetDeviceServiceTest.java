@@ -60,4 +60,18 @@ class PetDeviceServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.requireOwner("b".repeat(43)));
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(null));
     }
+
+    @Test void gameSaveRequiresExplicitDeviceScope() {
+        when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(true, "now"));
+        var pairing = service.createPairing("owner", java.util.List.of(PetDeviceService.GAME_SAVE_SCOPE));
+        var device = new PetDeviceEntity();
+        device.setUserId("owner");
+        device.setScopes(PetDeviceService.GAME_SAVE_SCOPE);
+        device.setPairingExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
+        when(repository.findByPairingHash(anyString())).thenReturn(Optional.of(device));
+        var token = service.activate(pairing.code(), "game").token();
+        when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
+        assertEquals("owner", service.requireOwner(token, PetDeviceService.GAME_SAVE_SCOPE));
+        assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.PET_HOME_SCOPE));
+    }
 }

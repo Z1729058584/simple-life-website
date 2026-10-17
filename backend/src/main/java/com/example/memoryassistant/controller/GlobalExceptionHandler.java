@@ -1,10 +1,12 @@
 package com.example.memoryassistant.controller;
 
 import com.example.memoryassistant.model.ApiError;
+import com.example.memoryassistant.service.GameSaveConflictException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
@@ -35,6 +37,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError(ex.getMessage(), LocalDateTime.now()));
+    }
+
+    @ExceptionHandler({ GameSaveConflictException.class, OptimisticLockingFailureException.class })
+    public ResponseEntity<ApiError> handleConflict(Exception ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
+            "云端数据已变化，请重新读取并比较后再保存", LocalDateTime.now()));
     }
 
     @ExceptionHandler(Exception.class)

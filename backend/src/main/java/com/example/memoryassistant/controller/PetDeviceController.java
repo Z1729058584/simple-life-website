@@ -3,6 +3,7 @@ package com.example.memoryassistant.controller;
 import com.example.memoryassistant.security.CurrentUser;
 import com.example.memoryassistant.service.PetDeviceService;
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +21,14 @@ public class PetDeviceController {
     private final PetDeviceService devices;
     public PetDeviceController(PetDeviceService devices) { this.devices = devices; }
 
+    public record PairingRequest(List<String> scopes) {}
+
     @PostMapping("/device-pairing")
-    public ResponseEntity<PetDeviceService.Pairing> pair() {
+    public ResponseEntity<PetDeviceService.Pairing> pair(@RequestBody(required = false) PairingRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(devices.createPairing(CurrentUser.id()));
+            .body(request == null || request.scopes() == null
+                ? devices.createPairing(CurrentUser.id())
+                : devices.createPairing(CurrentUser.id(), request.scopes()));
     }
 
     @GetMapping("/devices")

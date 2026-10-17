@@ -11,12 +11,16 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PetDeviceService {
+    public static final String PET_HOME_SCOPE = "pet-home";
+    public static final String GAME_SAVE_SCOPE = "game-save";
+    private static final Set<String> ALLOWED_SCOPES = Set.of(PET_HOME_SCOPE, GAME_SAVE_SCOPE);
     private final PetDeviceRepository devices;
     private final PetClaimService claims;
     private final SecureRandom random = new SecureRandom();
@@ -28,17 +32,28 @@ public class PetDeviceService {
 
     public record Pairing(String code, String expiresAt) {}
     public record Activation(String token, String deviceId) {}
-    public record Device(String id, String name, String pairedAt) {}
+    public record Device(String id, String name, String pairedAt, List<String> scopes) {}
 
     @Transactional
     public Pairing createPairing(String userId) {
+        return createPairing(userId, List.of(PET_HOME_SCOPE));
+    }
+
+    @Transactional
+    public Pairing createPairing(String userId, List<String> requestedScopes) {
         requireClaim(userId);
+        if (requestedScopes == null || requestedScopes.isEmpty() || requestedScopes.size() > ALLOWED_SCOPES.size()
+            || requestedScopes.stream().anyMatch(java.util.Objects::isNull)
+            || !ALLOWED_SCOPES.containsAll(requestedScopes) || Set.copyOf(requestedScopes).size() != requestedScopes.size()) {
+            throw new IllegalArgumentException("设备权限范围无效");
+        }
         String code = secret();
         LocalDateTime expiry = LocalDateTime.now(ZoneOffset.UTC).plusMinutes(10);
         PetDeviceEntity device = new PetDeviceEntity();
         device.setUserId(userId);
         device.setPairingHash(hash(code));
         device.setPairingExpiresAt(expiry);
+        device.setScopes(String.join(",", requestedScopes.stream().sorted().toList()));
         devices.saveAndFlush(device);
         return new Pairing(code, expiry.atOffset(ZoneOffset.UTC).toString());
     }
@@ -65,6 +80,10 @@ public class PetDeviceService {
     }
 
     public String requireOwner(String token) {
+        return requireOwner(token, PET_HOME_SCOPE);
+    }
+
+    public String requireOwner(String token, String scope) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) {
             throw new AccessDeniedException("桌宠设备未连接或授权已失效");
         }
@@ -73,6 +92,7 @@ public class PetDeviceService {
         if (device.getRevokedAt() != null || device.getPairedAt() == null) {
             throw new AccessDeniedException("桌宠设备未连接或授权已失效");
         }
+        if (!scopesOf(device).contains(scope)) throw new AccessDeniedException("设备未获得此项同步权限");
         requireClaim(device.getUserId());
         return device.getUserId();
     }
@@ -80,7 +100,7 @@ public class PetDeviceService {
     public List<Device> list(String userId) {
         return devices.findByUserIdAndPairedAtIsNotNullAndRevokedAtIsNullOrderByPairedAtDesc(userId)
             .stream().map(d -> new Device(d.getId(), d.getName(),
-                d.getPairedAt().atOffset(ZoneOffset.UTC).toString())).toList();
+                d.getPairedAt().atOffset(ZoneOffset.UTC).toString(), scopesOf(d))).toList();
     }
 
     @Transactional
@@ -94,6 +114,10 @@ public class PetDeviceService {
 
     private void requireClaim(String userId) {
         if (!claims.status(userId).claimed()) throw new AccessDeniedException("请先领取小强桌宠");
+    }
+
+    private List<String> scopesOf(PetDeviceEntity device) {
+        return device.getScopes() == null ? List.of(PET_HOME_SCOPE) : List.of(device.getScopes().split(","));
     }
 
     private String secret() {

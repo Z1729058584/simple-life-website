@@ -25,6 +25,7 @@ if ('IntersectionObserver' in window) {
 }
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  if (response.status === 204) return null;
   const text = await response.text();
   let data;
   try { data = JSON.parse(text); } catch { throw new Error(`服务暂不可用（${response.status}），请稍后重试`); }
@@ -60,5 +61,58 @@ $('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target)
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});
-async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();}
+const accountSection = el('section');
+accountSection.id = 'account-sync';
+accountSection.className = 'home-section owner account-sync';
+accountSection.append(el('h2', '连接桌宠与秘密生活'), el('p', '使用网站账号保存小家和游戏进度。两项数据分别授权；桌宠客户端新版接入后才能真正同步。'));
+const accountStatus = el('p'); accountStatus.id = 'account-sync-status'; accountSection.append(accountStatus);
+const gameProgress = el('p'); gameProgress.id = 'game-progress'; accountSection.append(gameProgress);
+const scopeChoices = el('div'); scopeChoices.className = 'sync-scopes';
+for (const [scope, label] of [['pet-home', '同步宠物小家'], ['game-save', '同步《秘密生活》游戏进度']]) {
+  const wrapper = el('label'); const input = el('input'); input.type = 'checkbox'; input.value = scope;
+  wrapper.append(input, document.createTextNode(label)); scopeChoices.append(wrapper);
+}
+accountSection.append(scopeChoices);
+const pairButton = el('button', '生成一次性配对码'); pairButton.type = 'button'; pairButton.id = 'pair-device'; accountSection.append(pairButton);
+const pairOutput = el('p'); pairOutput.id = 'pair-output'; pairOutput.hidden = true;
+pairOutput.append(el('span', '请在桌宠新版中输入此码（10 分钟有效）： '), el('code'));
+accountSection.append(pairOutput);
+accountSection.append(el('h3', '已连接设备'));
+const deviceList = el('div'); deviceList.id = 'device-list'; accountSection.append(deviceList);
+accountSection.append(el('p', '当前阿里云预览仅监听服务器本机；公网 HTTPS 开通前，其他电脑无法连接。'));
+$('house').append(accountSection);
+
+function renderDevices(devices) {
+  deviceList.replaceChildren();
+  if (!devices.length) { deviceList.append(el('p', '还没有连接设备。')); return; }
+  for (const device of devices) {
+    const row = el('div'); row.className = 'sync-device';
+    row.append(el('span', `${device.name} · ${device.scopes.join('、')}`));
+    const revoke = el('button', '解除连接'); revoke.type = 'button'; revoke.className = 'secondary';
+    revoke.onclick = () => { if (confirm(`解除“${device.name}”的同步授权？`)) mutate(async () => { await api(`/api/pets/devices/${encodeURIComponent(device.id)}`, { method: 'DELETE' }); pairOutput.hidden = true; await loadConnection(); notice('设备已解除连接'); }); };
+    row.append(revoke); deviceList.append(row);
+  }
+}
+async function loadConnection() {
+  const [claim, progress, devices] = await Promise.all([
+    api('/api/pets/claim'), api('/api/game-save'), api('/api/pets/devices')
+  ]);
+  accountStatus.replaceChildren();
+  if (claim.claimed) accountStatus.textContent = '经典小强已领取。可以选择要同步的数据并生成配对码。';
+  else { accountStatus.append(el('span', '尚未领取宠物。'), el('a', '前往领取')); accountStatus.querySelector('a').href = '/claim.html'; }
+  pairButton.disabled = !claim.claimed;
+  gameProgress.textContent = progress.updatedAt
+    ? `云端游戏进度：${progress.title} · 完成章节 ${progress.completedChapters}/9 · 回忆 ${progress.memories} · 最近同步 ${new Date(progress.updatedAt).toLocaleString()}`
+    : '云端还没有《秘密生活》存档；首次同步前请保留本地存档。';
+  renderDevices(devices);
+}
+pairButton.onclick = () => mutate(async () => {
+  const scopes = [...scopeChoices.querySelectorAll('input:checked')].map(input => input.value);
+  if (!scopes.length) throw new Error('请先选择至少一项要同步的数据');
+  const pairing = await api('/api/pets/device-pairing', { method: 'POST', body: JSON.stringify({ scopes }) });
+  pairOutput.querySelector('code').textContent = pairing.code;
+  pairOutput.hidden = false;
+  notice('配对码已生成，仅在当前页面显示');
+});
+async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();if(!publicId)await loadConnection();}
 if(publicId || token)load().then(()=>{if(returnTo && !publicId)location.replace(returnTo);}).catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});

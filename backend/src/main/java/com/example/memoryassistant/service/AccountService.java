@@ -21,6 +21,7 @@ public class AccountService {
     private final com.example.memoryassistant.repository.PetHomeRepository petHomeRepository;
     private final com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository;
     private final com.example.memoryassistant.repository.PetClaimRepository petClaimRepository;
+    private final com.example.memoryassistant.repository.GameSaveRepository gameSaveRepository;
 
     public AccountService(
         UserRepository userRepository,
@@ -28,7 +29,8 @@ public class AccountService {
         ConversationTurnRepository conversationRepository,
         com.example.memoryassistant.repository.PetHomeRepository petHomeRepository,
         com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository,
-        com.example.memoryassistant.repository.PetClaimRepository petClaimRepository
+        com.example.memoryassistant.repository.PetClaimRepository petClaimRepository,
+        com.example.memoryassistant.repository.GameSaveRepository gameSaveRepository
     ) {
         this.userRepository = userRepository;
         this.memoryRepository = memoryRepository;
@@ -36,6 +38,7 @@ public class AccountService {
         this.petHomeRepository = petHomeRepository;
         this.petDeviceRepository = petDeviceRepository;
         this.petClaimRepository = petClaimRepository;
+        this.gameSaveRepository = gameSaveRepository;
     }
 
     public AccountExport export(String userId) {
@@ -54,6 +57,7 @@ public class AccountService {
     @Transactional
     public void clearData(String userId) {
         petDeviceRepository.deleteByUserId(userId);
+        gameSaveRepository.deleteById(userId);
         petHomeRepository.findById(userId).ifPresent(petHomeRepository::delete);
         conversationRepository.deleteByUserId(userId);
         memoryRepository.deleteByUserId(userId);

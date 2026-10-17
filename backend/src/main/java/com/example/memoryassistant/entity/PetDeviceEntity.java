@@ -33,6 +33,9 @@ public class PetDeviceEntity {
     @Column(length = 60)
     private String name;
 
+    @Column(length = 80)
+    private String scopes;
+
     private LocalDateTime pairedAt;
     private LocalDateTime revokedAt;
 
