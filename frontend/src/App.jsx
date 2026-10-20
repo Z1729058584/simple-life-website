@@ -236,7 +236,7 @@ export default function App() {
     try {
       const payload = await api(
         "/api/chat",
-        { method: "POST", body: JSON.stringify({ message: text }) },
+        { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ message: text }) },
         { provider, model }
       );
       setMessage("");
@@ -411,6 +411,7 @@ export default function App() {
             <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "请稍候" : authMode === "login" ? "登录" : "创建账号"}</button>
           </form>
         </section>
+        <footer className="icp-footer auth-icp"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer>
       </main>
     );
   }
@@ -579,6 +580,7 @@ export default function App() {
             </section>
           </div>
         ) : null}
+        <footer className="icp-footer"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer>
       </main>
 
       {settingsOpen ? (

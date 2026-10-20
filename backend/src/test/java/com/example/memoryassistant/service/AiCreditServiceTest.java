@@ -1,0 +1,72 @@
+package com.example.memoryassistant.service;
+
+import com.example.memoryassistant.entity.AiCreditWalletEntity;
+import com.example.memoryassistant.entity.AiUsageEntity;
+import com.example.memoryassistant.model.ChatResponse;
+import com.example.memoryassistant.repository.AiCreditWalletRepository;
+import com.example.memoryassistant.repository.AiUsageRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class AiCreditServiceTest {
+    private final AiCreditWalletRepository wallets = mock(AiCreditWalletRepository.class);
+    private final AiUsageRepository usages = mock(AiUsageRepository.class);
+    private final Map<String, AiCreditWalletEntity> walletRows = new HashMap<>();
+    private final Map<String, AiUsageEntity> usageRows = new HashMap<>();
+    private final AiCreditService credits;
+
+    AiCreditServiceTest() {
+        when(wallets.findById(any())).thenAnswer(call -> Optional.ofNullable(walletRows.get(call.getArgument(0))));
+        when(wallets.saveAndFlush(any())).thenAnswer(call -> {
+            AiCreditWalletEntity row = call.getArgument(0); walletRows.put(row.getUserId(), row); return row;
+        });
+        when(usages.findById(any())).thenAnswer(call -> Optional.ofNullable(usageRows.get(call.getArgument(0))));
+        when(usages.saveAndFlush(any())).thenAnswer(call -> {
+            AiUsageEntity row = call.getArgument(0); usageRows.put(row.getId(), row); return row;
+        });
+        credits = new AiCreditService(wallets, usages, new ObjectMapper());
+    }
+
+    @Test void twoFreeCallsThenPaymentRequiredAndFallbackRefunds() {
+        String first = UUID.randomUUID().toString(), second = UUID.randomUUID().toString(), third = UUID.randomUUID().toString();
+        credits.reserve("owner", first);
+        credits.reserve("owner", second);
+        assertEquals(2, walletRows.get("owner").getFreeUsed());
+        assertThrows(AiQuotaExceededException.class, () -> credits.reserve("owner", third));
+        ChatResponse fallback = new ChatResponse("基础回复", List.of(), List.of(), "fallback", "deepseek", null, "network error");
+        credits.finish("owner", second, fallback);
+        assertEquals(1, walletRows.get("owner").getFreeUsed());
+        assertEquals(fallback, credits.reserve("owner", second).replay());
+        credits.reserve("owner", third);
+        assertEquals(2, walletRows.get("owner").getFreeUsed());
+    }
+
+    @Test void purchasedCreditsAreDebitedAndFailedCallRefunded() {
+        AiCreditWalletEntity wallet = CommerceService.newWallet("owner");
+        wallet.setFreeUsed(2); wallet.setPaidCredits(100); walletRows.put("owner", wallet);
+        String request = UUID.randomUUID().toString();
+        credits.reserve("owner", request);
+        assertEquals(99, wallet.getPaidCredits());
+        credits.fail("owner", request);
+        assertEquals(100, wallet.getPaidCredits());
+        assertThrows(IllegalArgumentException.class, () -> credits.reserve("owner", request));
+    }
+
+    @Test void successfulAiReplyConsumesExactlyOneFreeCall() {
+        String request = UUID.randomUUID().toString();
+        credits.reserve("owner", request);
+        ChatResponse reply = new ChatResponse("你好", List.of(), List.of(), "ai", "deepseek", "deepseek-flash", null);
+        credits.finish("owner", request, reply);
+        assertEquals(1, walletRows.get("owner").getFreeUsed());
+        assertEquals(reply, credits.reserve("owner", request).replay());
+        assertEquals(1, walletRows.get("owner").getFreeUsed());
+    }
+}

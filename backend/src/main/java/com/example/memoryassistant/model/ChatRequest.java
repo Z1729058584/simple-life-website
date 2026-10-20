@@ -1,6 +1,7 @@
 package com.example.memoryassistant.model;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,5 +10,6 @@ import lombok.Setter;
 public class ChatRequest {
 
     @NotBlank
+    @Size(max = 2000)
     private String message;
 }

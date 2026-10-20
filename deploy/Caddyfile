@@ -1,0 +1,18 @@
+# Public HTTPS edge. Install separately from the loopback-only Nginx preview.
+# Caddy obtains and renews the certificate for this host automatically when
+# public DNS, TCP 80/443 and outbound ACME connectivity are available.
+simplelifesimplelove.net.cn {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+    }
+
+    reverse_proxy 127.0.0.1:8090 {
+        transport http {
+            dial_timeout 5s
+        }
+    }
+}

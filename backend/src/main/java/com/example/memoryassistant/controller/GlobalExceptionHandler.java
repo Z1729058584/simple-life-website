@@ -2,6 +2,7 @@ package com.example.memoryassistant.controller;
 
 import com.example.memoryassistant.model.ApiError;
 import com.example.memoryassistant.service.GameSaveConflictException;
+import com.example.memoryassistant.service.AiQuotaExceededException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError(ex.getMessage(), LocalDateTime.now()));
+    }
+
+    @ExceptionHandler(AiQuotaExceededException.class)
+    public ResponseEntity<ApiError> handleQuota(AiQuotaExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(new ApiError(ex.getMessage(), LocalDateTime.now()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

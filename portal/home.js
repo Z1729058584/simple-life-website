@@ -4,6 +4,7 @@ const returnTo = new URLSearchParams(location.search).get('next') === '/claim.ht
 if (returnTo) document.querySelector('a[href="/register.html"]').href = '/register.html?next=%2Fclaim.html';
 let token = sessionStorage.getItem('pet-home-token') || '';
 let current;
+let claimedPet = false;
 let noticeTimer;
 const notice = (message) => {
   clearTimeout(noticeTimer);
@@ -68,7 +69,12 @@ accountSection.append(el('h2', '连接桌宠与秘密生活'), el('p', '使用�
 const accountStatus = el('p'); accountStatus.id = 'account-sync-status'; accountSection.append(accountStatus);
 const gameProgress = el('p'); gameProgress.id = 'game-progress'; accountSection.append(gameProgress);
 const scopeChoices = el('div'); scopeChoices.className = 'sync-scopes';
-for (const [scope, label] of [['pet-home', '同步宠物小家'], ['game-save', '同步《秘密生活》游戏进度']]) {
+for (const [scope, label] of [
+  ['pet-home', '同步宠物小家'],
+  ['game-save', '同步《秘密生活》游戏进度'],
+  ['entitlements', '查看已购买皮肤权益'],
+  ['ai-chat', '使用平台 AI 聊天（按次数扣除免费或加购额度）']
+]) {
   const wrapper = el('label'); const input = el('input'); input.type = 'checkbox'; input.value = scope;
   wrapper.append(input, document.createTextNode(label)); scopeChoices.append(wrapper);
 }
@@ -98,6 +104,7 @@ async function loadConnection() {
     api('/api/pets/claim'), api('/api/game-save'), api('/api/pets/devices')
   ]);
   accountStatus.replaceChildren();
+  claimedPet = claim.claimed;
   if (claim.claimed) accountStatus.textContent = '经典小强已领取。可以选择要同步的数据并生成配对码。';
   else { accountStatus.append(el('span', '尚未领取宠物。'), el('a', '前往领取')); accountStatus.querySelector('a').href = '/claim.html'; }
   pairButton.disabled = !claim.claimed;
@@ -114,5 +121,25 @@ pairButton.onclick = () => mutate(async () => {
   pairOutput.hidden = false;
   notice('配对码已生成，仅在当前页面显示');
 });
-async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();if(!publicId)await loadConnection();}
+async function loadCommerce() {
+  const commerce = await api('/api/commerce');
+  $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
+  $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 服务暂不可用'}`;
+  $('buy-skin').disabled = !commerce.paymentAvailable || commerce.skinOwned || !claimedPet;
+  $('buy-skin').textContent = commerce.skinOwned ? '已拥有' : !claimedPet ? '请先领取经典小强' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
+  $('buy-ai').disabled = !commerce.paymentAvailable || !commerce.aiAvailable;
+  $('buy-ai').textContent = !commerce.aiAvailable ? '平台 AI 尚未开通' : commerce.paymentAvailable ? '支付宝 ¥10 加购 100 次' : '支付尚未开通';
+  if (new URLSearchParams(location.search).has('out_trade_no')) notice('已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时稍后刷新。');
+}
+async function buy(productId) {
+  await mutate(async () => {
+    const result = await api('/api/commerce/orders', { method: 'POST', body: JSON.stringify({ productId }) });
+    const paymentUrl = new URL(result.paymentUrl);
+    if (paymentUrl.protocol !== 'https:' || !['openapi.alipay.com', 'openapi.alipaydev.com'].includes(paymentUrl.hostname)) throw new Error('支付地址无效');
+    location.assign(paymentUrl.href);
+  });
+}
+$('buy-skin').onclick = () => buy('orange-longhair');
+$('buy-ai').onclick = () => buy('ai-100');
+async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();if(!publicId){await loadConnection();await loadCommerce();}}
 if(publicId || token)load().then(()=>{if(returnTo && !publicId)location.replace(returnTo);}).catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});

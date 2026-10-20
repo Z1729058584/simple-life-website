@@ -11,6 +11,7 @@ import com.example.memoryassistant.model.MemoryReviewOut;
 import com.example.memoryassistant.model.MemoryUpdateRequest;
 import com.example.memoryassistant.security.CurrentUser;
 import com.example.memoryassistant.service.AssistantService;
+import com.example.memoryassistant.service.MeteredChatService;
 import com.example.memoryassistant.service.MemoryService;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
@@ -37,10 +38,12 @@ public class AssistantController {
 
     private final AssistantService assistantService;
     private final MemoryService memoryService;
+    private final MeteredChatService meteredChatService;
 
-    public AssistantController(AssistantService assistantService, MemoryService memoryService) {
+    public AssistantController(AssistantService assistantService, MemoryService memoryService, MeteredChatService meteredChatService) {
         this.assistantService = assistantService;
         this.memoryService = memoryService;
+        this.meteredChatService = meteredChatService;
     }
 
     @GetMapping("/health")
@@ -56,9 +59,10 @@ public class AssistantController {
     @PostMapping("/chat")
     public ChatResponse chat(
         @Valid @RequestBody ChatRequest request,
-        @RequestHeader(value = AI_MODEL_HEADER, required = false) String requestedModel
+        @RequestHeader(value = AI_MODEL_HEADER, required = false) String requestedModel,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey
     ) {
-        return assistantService.chat(CurrentUser.id(), request, requestedModel);
+        return meteredChatService.chat(CurrentUser.id(), request, requestedModel, idempotencyKey);
     }
 
     @GetMapping("/memories")

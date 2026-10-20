@@ -67,6 +67,11 @@ button { color: inherit; }
 }
 .auth-panel input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(22, 116, 95, .1); }
 
+.icp-footer { margin-top: 36px; color: var(--muted); font-size: .75rem; text-align: center; }
+.icp-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.icp-footer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.auth-icp { grid-column: 1 / -1; margin-top: 0; }
+
 .app-shell {
   min-height: 100vh;
   display: grid;

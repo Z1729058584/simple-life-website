@@ -28,6 +28,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/health", "/api/app-config", "/api/auth/login", "/api/auth/register").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/commerce/alipay/notify").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/pets/download").permitAll()
                 .requestMatchers("/api/desktop/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/pet-homes/*").permitAll()

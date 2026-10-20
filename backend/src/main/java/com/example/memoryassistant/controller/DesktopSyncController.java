@@ -1,6 +1,10 @@
 package com.example.memoryassistant.controller;
 
 import com.example.memoryassistant.model.PetHomeDocument;
+import com.example.memoryassistant.model.ChatRequest;
+import com.example.memoryassistant.model.ChatResponse;
+import com.example.memoryassistant.service.CommerceService;
+import com.example.memoryassistant.service.MeteredChatService;
 import com.example.memoryassistant.service.PetDeviceService;
 import com.example.memoryassistant.service.PetHomeService;
 import jakarta.validation.Valid;
@@ -22,9 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class DesktopSyncController {
     private final PetDeviceService devices;
     private final PetHomeService homes;
-    public DesktopSyncController(PetDeviceService devices, PetHomeService homes) {
+    private final CommerceService commerce;
+    private final MeteredChatService meteredChat;
+    public DesktopSyncController(PetDeviceService devices, PetHomeService homes, CommerceService commerce, MeteredChatService meteredChat) {
         this.devices = devices;
         this.homes = homes;
+        this.commerce = commerce;
+        this.meteredChat = meteredChat;
     }
 
     public record PairRequest(@NotBlank String code, @NotBlank @Size(max = 60) String deviceName) {}
@@ -45,5 +53,22 @@ public class DesktopSyncController {
     public PetHomeService.View save(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
                                     @Valid @RequestBody Update request) {
         return homes.saveFromDesktop(devices.requireOwner(token), request.version(), request.home());
+    }
+
+    public record Entitlements(boolean orangeLonghairOwned) {}
+
+    @GetMapping("/entitlements")
+    public ResponseEntity<Entitlements> entitlements(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(new Entitlements(commerce.skinOwned(devices.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE))));
+    }
+
+    @PostMapping("/ai/chat")
+    public ResponseEntity<ChatResponse> chat(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
+        @RequestHeader(value = "Idempotency-Key", required = false) String requestId,
+        @RequestHeader(value = "x-ai-model", required = false) String model,
+        @Valid @RequestBody ChatRequest request) {
+        String owner = devices.requireOwner(token, PetDeviceService.AI_CHAT_SCOPE);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(meteredChat.chat(owner, request, model, requestId));
     }
 }

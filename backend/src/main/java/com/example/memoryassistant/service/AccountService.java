@@ -22,6 +22,10 @@ public class AccountService {
     private final com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository;
     private final com.example.memoryassistant.repository.PetClaimRepository petClaimRepository;
     private final com.example.memoryassistant.repository.GameSaveRepository gameSaveRepository;
+    private final com.example.memoryassistant.repository.CommerceOrderRepository commerceOrderRepository;
+    private final com.example.memoryassistant.repository.SkinEntitlementRepository skinEntitlementRepository;
+    private final com.example.memoryassistant.repository.AiCreditWalletRepository aiCreditWalletRepository;
+    private final com.example.memoryassistant.repository.AiUsageRepository aiUsageRepository;
 
     public AccountService(
         UserRepository userRepository,
@@ -30,7 +34,11 @@ public class AccountService {
         com.example.memoryassistant.repository.PetHomeRepository petHomeRepository,
         com.example.memoryassistant.repository.PetDeviceRepository petDeviceRepository,
         com.example.memoryassistant.repository.PetClaimRepository petClaimRepository,
-        com.example.memoryassistant.repository.GameSaveRepository gameSaveRepository
+        com.example.memoryassistant.repository.GameSaveRepository gameSaveRepository,
+        com.example.memoryassistant.repository.CommerceOrderRepository commerceOrderRepository,
+        com.example.memoryassistant.repository.SkinEntitlementRepository skinEntitlementRepository,
+        com.example.memoryassistant.repository.AiCreditWalletRepository aiCreditWalletRepository,
+        com.example.memoryassistant.repository.AiUsageRepository aiUsageRepository
     ) {
         this.userRepository = userRepository;
         this.memoryRepository = memoryRepository;
@@ -39,6 +47,10 @@ public class AccountService {
         this.petDeviceRepository = petDeviceRepository;
         this.petClaimRepository = petClaimRepository;
         this.gameSaveRepository = gameSaveRepository;
+        this.commerceOrderRepository = commerceOrderRepository;
+        this.skinEntitlementRepository = skinEntitlementRepository;
+        this.aiCreditWalletRepository = aiCreditWalletRepository;
+        this.aiUsageRepository = aiUsageRepository;
     }
 
     public AccountExport export(String userId) {
@@ -66,6 +78,10 @@ public class AccountService {
     @Transactional
     public void deleteAccount(String userId) {
         clearData(userId);
+        aiUsageRepository.deleteByUserId(userId);
+        aiCreditWalletRepository.deleteById(userId);
+        skinEntitlementRepository.deleteById(userId);
+        commerceOrderRepository.deleteByUserId(userId);
         petClaimRepository.deleteById(userId);
         userRepository.deleteById(userId);
     }

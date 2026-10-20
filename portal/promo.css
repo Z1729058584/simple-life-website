@@ -1,0 +1,7 @@
+.pet-promo-video {
+  display: block;
+  width: min(100%, 304px);
+  max-height: 540px;
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
