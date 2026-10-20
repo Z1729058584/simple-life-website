@@ -22,6 +22,8 @@ Use an authenticated tunnel for private preview. Do not expose the preview liste
 
 Desktop release archives live in `/opt/simple-life/downloads`, outside the atomic website release directories. The archive is read by the API service from `PET_DOWNLOAD_FILE`; direct `/downloads/` requests return 404. Visitors sign in, claim the free pet, then receive a short-lived download ticket. The API streams the ZIP only for a valid ticket belonging to an account with a claim. The current Windows archive is unsigned and must be labeled as a preview build until code signing is available.
 
+Desktop updates use an optional paired-device `updates` scope: `GET /api/desktop/release` gives version, exact package size and SHA-256, and `POST /api/desktop/release-ticket` gives a 15-minute authenticated download URL. Keep `PET_DOWNLOAD_FILE`, `PET_RELEASE_VERSION`, `PET_RELEASE_SHA256`, and `PET_RELEASE_NOTES` consistent; the API verifies the package checksum before issuing tickets. ZIP and EXE packages are both supported. Uploading a new binary is a separate, manual release step; the website workflow intentionally does not include binaries from `D:\outputs`.
+
 For local Vite preview, keep the current archive in `.local-downloads/` at the repository root and start the backend from that root. Vite proxies `/api` to the backend; it returns 404 for legacy `/downloads/` links. The current archive is `XiaoQiangPet-v2.12.15-windows-x64.zip`, 177310790 bytes, SHA-256 `cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878`.
 
 Inspect status with `systemctl status simple-life-api simple-life-web`; inspect backend logs with `journalctl -u simple-life-api -n 100 --no-pager`. Stop preview with `systemctl stop simple-life-api simple-life-web`.

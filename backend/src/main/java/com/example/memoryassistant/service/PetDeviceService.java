@@ -22,7 +22,8 @@ public class PetDeviceService {
     public static final String GAME_SAVE_SCOPE = "game-save";
     public static final String ENTITLEMENTS_SCOPE = "entitlements";
     public static final String AI_CHAT_SCOPE = "ai-chat";
-    private static final Set<String> ALLOWED_SCOPES = Set.of(PET_HOME_SCOPE, GAME_SAVE_SCOPE, ENTITLEMENTS_SCOPE, AI_CHAT_SCOPE);
+    public static final String UPDATES_SCOPE = "updates";
+    private static final Set<String> ALLOWED_SCOPES = Set.of(PET_HOME_SCOPE, GAME_SAVE_SCOPE, ENTITLEMENTS_SCOPE, AI_CHAT_SCOPE, UPDATES_SCOPE);
     private final PetDeviceRepository devices;
     private final PetClaimService claims;
     private final SecureRandom random = new SecureRandom();

@@ -88,4 +88,18 @@ class PetDeviceServiceTest {
         assertEquals("owner", service.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE));
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.AI_CHAT_SCOPE));
     }
+
+    @Test void updatesRequireSeparateDeviceScope() {
+        when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(true, "now"));
+        var pairing = service.createPairing("owner", java.util.List.of(PetDeviceService.UPDATES_SCOPE));
+        var device = new PetDeviceEntity();
+        device.setUserId("owner");
+        device.setScopes(PetDeviceService.UPDATES_SCOPE);
+        device.setPairingExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
+        when(repository.findByPairingHash(anyString())).thenReturn(Optional.of(device));
+        var token = service.activate(pairing.code(), "updater").token();
+        when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
+        assertEquals("owner", service.requireOwner(token, PetDeviceService.UPDATES_SCOPE));
+        assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE));
+    }
 }

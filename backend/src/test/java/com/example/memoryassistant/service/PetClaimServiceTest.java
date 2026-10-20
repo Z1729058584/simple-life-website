@@ -22,6 +22,7 @@ class PetClaimServiceTest {
         AppProperties properties = new AppProperties();
         properties.setJwtSecret("unit-test-secret");
         properties.setPetDownloadFile(archive.toString());
+        properties.setPetReleaseSha256("fcab7fcc2b4cffd9bb45003bfc2e468a04ef6f77ca8200a7341f027631584d25");
         return new PetClaimService(repository, properties);
     }
 
@@ -45,6 +46,11 @@ class PetClaimServiceTest {
     @Test void downloadRequiresClaimAndValidTicket() throws Exception {
         Path archive = Files.write(temporary.resolve("pet.zip"), new byte[]{'P', 'K'});
         PetClaimService claims = service(archive);
+        var release = claims.release();
+        assertEquals("2.12.15", release.version());
+        assertEquals("pet.zip", release.fileName());
+        assertEquals(2, release.bytes());
+        assertTrue(claims.isZip());
         assertThrows(AccessDeniedException.class, () -> claims.ticket("unclaimed"));
         when(repository.existsById("owner")).thenReturn(true);
         String url = claims.ticket("owner").url();
@@ -53,5 +59,14 @@ class PetClaimServiceTest {
         assertThrows(AccessDeniedException.class, () -> claims.download(ticket + "bad"));
         when(repository.existsById("owner")).thenReturn(false);
         assertThrows(AccessDeniedException.class, () -> claims.download(ticket));
+    }
+
+    @Test void corruptReleaseIsNotOffered() throws Exception {
+        Path archive = Files.write(temporary.resolve("pet.exe"), new byte[]{'M', 'Z'});
+        when(repository.existsById("owner")).thenReturn(true);
+        PetClaimService claims = service(archive);
+        assertFalse(claims.isZip());
+        assertThrows(IllegalStateException.class, claims::release);
+        assertThrows(IllegalStateException.class, () -> claims.ticket("owner"));
     }
 }

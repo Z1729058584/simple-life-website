@@ -9,22 +9,30 @@ import com.example.memoryassistant.entity.PetClaimEntity;
 import com.example.memoryassistant.repository.PetClaimRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PetClaimService {
-    public static final String ARCHIVE_NAME = "XiaoQiangPet-v2.12.15-windows-x64.zip";
     private final PetClaimRepository claims;
     private final Algorithm algorithm;
     private final JWTVerifier downloadVerifier;
     private final String issuer;
     private final Path archive;
+    private final String releaseVersion;
+    private final String releaseSha256;
+    private final String releaseNotes;
+    private volatile ReleaseCache releaseCache;
 
     public PetClaimService(PetClaimRepository claims, AppProperties properties) {
         this.claims = claims;
@@ -33,10 +41,54 @@ public class PetClaimService {
         this.downloadVerifier = JWT.require(algorithm).withIssuer(issuer)
             .withClaim("purpose", "pet-download").build();
         this.archive = Path.of(properties.getPetDownloadFile()).toAbsolutePath().normalize();
+        this.releaseVersion = properties.getPetReleaseVersion();
+        this.releaseSha256 = properties.getPetReleaseSha256();
+        this.releaseNotes = properties.getPetReleaseNotes();
     }
 
     public record ClaimStatus(boolean claimed, String claimedAt) {}
     public record DownloadTicket(String url) {}
+    public record Release(String version, String fileName, long bytes, String sha256, String notes) {}
+    private record ReleaseCache(long bytes, FileTime modified, Release release) {}
+
+    public Release release() {
+        requireArchive();
+        if (releaseVersion == null || !releaseVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")
+            || releaseSha256 == null || !releaseSha256.matches("[0-9a-fA-F]{64}")) {
+            throw new IllegalStateException("桌宠版本信息未正确配置");
+        }
+        try {
+            long bytes = Files.size(archive);
+            FileTime modified = Files.getLastModifiedTime(archive);
+            ReleaseCache cached = releaseCache;
+            if (cached != null && cached.bytes() == bytes && cached.modified().equals(modified)) return cached.release();
+            synchronized (this) {
+                cached = releaseCache;
+                if (cached != null && cached.bytes() == bytes && cached.modified().equals(modified)) return cached.release();
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                try (DigestInputStream input = new DigestInputStream(Files.newInputStream(archive), digest)) {
+                    input.transferTo(java.io.OutputStream.nullOutputStream());
+                }
+                String actual = HexFormat.of().formatHex(digest.digest());
+                if (!actual.equalsIgnoreCase(releaseSha256)) throw new IllegalStateException("桌宠安装包校验失败，暂停发布");
+                if (Files.size(archive) != bytes || !Files.getLastModifiedTime(archive).equals(modified))
+                    throw new IllegalStateException("桌宠安装包在校验期间发生变化，请重试");
+                Release verified = new Release(releaseVersion, fileName(), bytes, actual, releaseNotes);
+                releaseCache = new ReleaseCache(bytes, modified, verified);
+                return verified;
+            }
+        } catch (java.io.IOException | NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("桌宠安装包暂不可用", ex);
+        }
+    }
+
+    public String fileName() {
+        return archive.getFileName().toString();
+    }
+
+    public boolean isZip() {
+        return fileName().toLowerCase(java.util.Locale.ROOT).endsWith(".zip");
+    }
 
     public ClaimStatus status(String userId) {
         return claims.findById(userId).map(this::statusOf).orElse(new ClaimStatus(false, null));
@@ -54,7 +106,7 @@ public class PetClaimService {
 
     public DownloadTicket ticket(String userId) {
         requireClaim(userId);
-        requireArchive();
+        release();
         Instant now = Instant.now();
         String value = JWT.create().withIssuer(issuer).withSubject(userId)
             .withClaim("purpose", "pet-download")

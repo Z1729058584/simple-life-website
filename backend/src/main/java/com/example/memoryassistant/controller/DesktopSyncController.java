@@ -7,6 +7,7 @@ import com.example.memoryassistant.service.CommerceService;
 import com.example.memoryassistant.service.MeteredChatService;
 import com.example.memoryassistant.service.PetDeviceService;
 import com.example.memoryassistant.service.PetHomeService;
+import com.example.memoryassistant.service.PetClaimService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -28,11 +29,13 @@ public class DesktopSyncController {
     private final PetHomeService homes;
     private final CommerceService commerce;
     private final MeteredChatService meteredChat;
-    public DesktopSyncController(PetDeviceService devices, PetHomeService homes, CommerceService commerce, MeteredChatService meteredChat) {
+    private final PetClaimService claims;
+    public DesktopSyncController(PetDeviceService devices, PetHomeService homes, CommerceService commerce, MeteredChatService meteredChat, PetClaimService claims) {
         this.devices = devices;
         this.homes = homes;
         this.commerce = commerce;
         this.meteredChat = meteredChat;
+        this.claims = claims;
     }
 
     public record PairRequest(@NotBlank String code, @NotBlank @Size(max = 60) String deviceName) {}
@@ -56,6 +59,18 @@ public class DesktopSyncController {
     }
 
     public record Entitlements(boolean orangeLonghairOwned) {}
+
+    @GetMapping("/release")
+    public ResponseEntity<PetClaimService.Release> release(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(claims.release());
+    }
+
+    @PostMapping("/release-ticket")
+    public ResponseEntity<PetClaimService.DownloadTicket> releaseTicket(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(claims.ticket(devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE)));
+    }
 
     @GetMapping("/entitlements")
     public ResponseEntity<Entitlements> entitlements(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {

@@ -27,4 +27,7 @@ public class AppProperties {
     private String jwtSecret = "local-development-secret-change-before-deploying";
     private int jwtExpirationDays = 30;
     private String petDownloadFile = ".local-downloads/XiaoQiangPet-v2.12.15-windows-x64.zip";
+    private String petReleaseVersion = "2.12.15";
+    private String petReleaseSha256 = "cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878";
+    private String petReleaseNotes = "经典小强桌宠预览版。更新前请先退出正在运行的旧版。";
 }

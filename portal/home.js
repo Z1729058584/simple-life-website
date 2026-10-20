@@ -73,6 +73,7 @@ for (const [scope, label] of [
   ['pet-home', '同步宠物小家'],
   ['game-save', '同步《秘密生活》游戏进度'],
   ['entitlements', '查看已购买皮肤权益'],
+  ['updates', '检查并下载桌宠版本更新'],
   ['ai-chat', '使用平台 AI 聊天（按次数扣除免费或加购额度）']
 ]) {
   const wrapper = el('label'); const input = el('input'); input.type = 'checkbox'; input.value = scope;
