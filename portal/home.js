@@ -85,7 +85,7 @@ pairOutput.append(el('span', '请在桌宠新版中输入此码（10 分钟有�
 accountSection.append(pairOutput);
 accountSection.append(el('h3', '已连接设备'));
 const deviceList = el('div'); deviceList.id = 'device-list'; accountSection.append(deviceList);
-accountSection.append(el('p', '当前阿里云预览仅监听服务器本机；公网 HTTPS 开通前，其他电脑无法连接。'));
+accountSection.append(el('p', '网站已支持 HTTPS 连接；桌宠客户端新版接入账号配对后，才可同步小家与游戏进度。'));
 $('house').append(accountSection);
 
 function renderDevices(devices) {
@@ -99,15 +99,26 @@ function renderDevices(devices) {
     row.append(revoke); deviceList.append(row);
   }
 }
-async function loadConnection() {
-  const [claim, progress, devices] = await Promise.all([
-    api('/api/pets/claim'), api('/api/game-save'), api('/api/pets/devices')
-  ]);
+function renderClaimStatus() {
+  $('pet-claim-status').textContent = claimedPet ? '已领取 · 绑定当前账号' : '免费领取 · 绑定当前账号';
+  $('claim-pet').textContent = claimedPet ? '下载安装包' : '免费领取经典小强';
+  $('claim-pet').disabled = false;
+  if (!claimedPet) {
+    $('buy-skin').textContent = '免费领取经典小强';
+    $('buy-skin').disabled = false;
+  }
   accountStatus.replaceChildren();
-  claimedPet = claim.claimed;
-  if (claim.claimed) accountStatus.textContent = '经典小强已领取。可以选择要同步的数据并生成配对码。';
+  if (claimedPet) accountStatus.textContent = '经典小强已领取。可以选择要同步的数据并生成配对码。';
   else { accountStatus.append(el('span', '尚未领取宠物。'), el('a', '前往领取')); accountStatus.querySelector('a').href = '/claim.html'; }
-  pairButton.disabled = !claim.claimed;
+  pairButton.disabled = !claimedPet;
+}
+async function loadConnection() {
+  const claim = await api('/api/pets/claim');
+  claimedPet = claim.claimed;
+  renderClaimStatus();
+  const [progress, devices] = await Promise.all([
+    api('/api/game-save'), api('/api/pets/devices')
+  ]);
   gameProgress.textContent = progress.updatedAt
     ? `云端游戏进度：${progress.title} · 完成章节 ${progress.completedChapters}/9 · 回忆 ${progress.memories} · 最近同步 ${new Date(progress.updatedAt).toLocaleString()}`
     : '云端还没有《秘密生活》存档；首次同步前请保留本地存档。';
@@ -125,11 +136,28 @@ async function loadCommerce() {
   const commerce = await api('/api/commerce');
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
   $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 服务暂不可用'}`;
-  $('buy-skin').disabled = !commerce.paymentAvailable || commerce.skinOwned || !claimedPet;
-  $('buy-skin').textContent = commerce.skinOwned ? '已拥有' : !claimedPet ? '请先领取经典小强' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
+  $('buy-skin').disabled = claimedPet && (!commerce.paymentAvailable || commerce.skinOwned);
+  $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
   $('buy-ai').disabled = !commerce.paymentAvailable || !commerce.aiAvailable;
   $('buy-ai').textContent = !commerce.aiAvailable ? '平台 AI 尚未开通' : commerce.paymentAvailable ? '支付宝 ¥10 加购 100 次' : '支付尚未开通';
   if (new URLSearchParams(location.search).has('out_trade_no')) notice('已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时稍后刷新。');
+}
+async function claimPet() {
+  if (claimedPet) { location.assign('/claim.html'); return; }
+  $('claim-pet').disabled = true;
+  $('buy-skin').disabled = true;
+  try {
+    const result = await api('/api/pets/claim', { method: 'POST' });
+    claimedPet = result.claimed;
+    renderClaimStatus();
+    notice('领取成功！现在可以下载安装包。');
+    try { await loadCommerce(); }
+    catch { notice('领取成功，权益状态暂未刷新，请稍后刷新页面。'); }
+  } catch (error) {
+    notice(error.message);
+    renderClaimStatus();
+    $('buy-skin').disabled = false;
+  }
 }
 async function buy(productId) {
   await mutate(async () => {
@@ -139,7 +167,8 @@ async function buy(productId) {
     location.assign(paymentUrl.href);
   });
 }
-$('buy-skin').onclick = () => buy('orange-longhair');
+$('claim-pet').onclick = () => claimedPet ? location.assign('/claim.html') : claimPet();
+$('buy-skin').onclick = () => claimedPet ? buy('orange-longhair') : claimPet();
 $('buy-ai').onclick = () => buy('ai-100');
 async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();if(!publicId){await loadConnection();await loadCommerce();}}
 if(publicId || token)load().then(()=>{if(returnTo && !publicId)location.replace(returnTo);}).catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});
