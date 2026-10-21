@@ -19,10 +19,14 @@ class PetClaimServiceTest {
     final PetClaimRepository repository = mock(PetClaimRepository.class);
 
     private PetClaimService service(Path archive) {
+        return service(archive, "fcab7fcc2b4cffd9bb45003bfc2e468a04ef6f77ca8200a7341f027631584d25");
+    }
+
+    private PetClaimService service(Path archive, String sha256) {
         AppProperties properties = new AppProperties();
         properties.setJwtSecret("unit-test-secret");
         properties.setPetDownloadFile(archive.toString());
-        properties.setPetReleaseSha256("fcab7fcc2b4cffd9bb45003bfc2e468a04ef6f77ca8200a7341f027631584d25");
+        properties.setPetReleaseSha256(sha256);
         return new PetClaimService(repository, properties);
     }
 
@@ -68,5 +72,16 @@ class PetClaimServiceTest {
         assertFalse(claims.isZip());
         assertThrows(IllegalStateException.class, claims::release);
         assertThrows(IllegalStateException.class, () -> claims.ticket("owner"));
+    }
+
+    @Test void existingTicketDoesNotDownloadAChangedPackage() throws Exception {
+        Path archive = Files.write(temporary.resolve("old.exe"), new byte[]{'P', 'K'});
+        when(repository.existsById("owner")).thenReturn(true);
+        PetClaimService claims = service(archive);
+        String url = claims.ticket("owner").url();
+        String ticket = url.substring(url.indexOf("ticket=") + 7);
+        Path next = Files.write(temporary.resolve("new.exe"), new byte[]{'M', 'Z', 1});
+        PetClaimService upgraded = service(next, "9f75f952db3a26e639bb80045842ea59b85db57177235ab00b659316414a301d");
+        assertThrows(AccessDeniedException.class, () -> upgraded.download(ticket));
     }
 }

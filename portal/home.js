@@ -136,6 +136,8 @@ pairButton.onclick = () => mutate(async () => {
 async function loadCommerce() {
   const commerce = await api('/api/commerce');
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
+  $('buy-skin').parentElement.querySelector('.item-index').textContent = commerce.skinOwned
+    ? '02 / OWNED' : commerce.paymentAvailable ? '02 / AVAILABLE' : '02 / COMING SOON';
   $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 服务暂不可用'}`;
   $('buy-skin').disabled = claimedPet && (!commerce.paymentAvailable || commerce.skinOwned);
   $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';

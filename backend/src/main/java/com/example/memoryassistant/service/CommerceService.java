@@ -6,6 +6,7 @@ import com.example.memoryassistant.entity.SkinEntitlementEntity;
 import com.example.memoryassistant.repository.AiCreditWalletRepository;
 import com.example.memoryassistant.repository.CommerceOrderRepository;
 import com.example.memoryassistant.repository.SkinEntitlementRepository;
+import com.example.memoryassistant.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -14,6 +15,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,15 +33,20 @@ public class CommerceService {
     private final AlipayGateway alipay;
     private final DeepSeekClient deepSeek;
     private final PetClaimService claims;
+    private final UserRepository users;
+    private final String allowedEmail;
 
     public CommerceService(CommerceOrderRepository orders, SkinEntitlementRepository skins,
-        AiCreditWalletRepository wallets, AlipayGateway alipay, DeepSeekClient deepSeek, PetClaimService claims) {
+        AiCreditWalletRepository wallets, AlipayGateway alipay, DeepSeekClient deepSeek, PetClaimService claims,
+        UserRepository users, @Value("${app.commerce.allowed-email:}") String allowedEmail) {
         this.orders = orders;
         this.skins = skins;
         this.wallets = wallets;
         this.alipay = alipay;
         this.deepSeek = deepSeek;
         this.claims = claims;
+        this.users = users;
+        this.allowedEmail = allowedEmail.trim();
     }
 
     public record Product(String id, String name, int priceCents, String description) {}
@@ -53,7 +60,7 @@ public class CommerceService {
         AiCreditWalletEntity wallet = wallets.findById(userId).orElse(null);
         int freeUsed = wallet != null && month.equals(wallet.getFreeMonth()) ? wallet.getFreeUsed() : 0;
         return new Status(skins.existsById(userId), MONTHLY_FREE, Math.max(0, MONTHLY_FREE - freeUsed),
-            wallet == null ? 0 : wallet.getPaidCredits(), alipay.ready(), deepSeek.isAvailable(),
+            wallet == null ? 0 : wallet.getPaidCredits(), paymentAvailable(userId), deepSeek.isAvailable(),
             List.of(new Product(SKIN, "橘绒长毛猫", PRICE_CENTS, "一次性购买，绑定网站账号"),
                 new Product(AI_100, "AI 陪伴 100 次", PRICE_CENTS, "每月先享 2 次免费额度；加购次数不按月清零")),
             orders.findTop10ByUserIdOrderByCreatedAtDesc(userId).stream()
@@ -66,7 +73,7 @@ public class CommerceService {
     @Transactional
     public Checkout createOrder(String userId, String productId) {
         if (!SKIN.equals(productId) && !AI_100.equals(productId)) throw new IllegalArgumentException("商品不存在");
-        if (!alipay.ready()) throw new IllegalArgumentException("支付宝支付尚未开通，请稍后再试");
+        if (!paymentAvailable(userId)) throw new IllegalArgumentException("支付宝支付尚未开通，请稍后再试");
         if (SKIN.equals(productId) && !claims.status(userId).claimed()) throw new IllegalArgumentException("请先免费领取经典小强，再购买皮肤");
         if (SKIN.equals(productId) && skins.existsById(userId)) throw new IllegalArgumentException("该皮肤已归你所有，无需重复购买");
         CommerceOrderEntity order = new CommerceOrderEntity();
@@ -135,5 +142,13 @@ public class CommerceService {
         wallet.setUserId(userId);
         wallet.setFreeMonth(YearMonth.now(ZoneId.of("Asia/Shanghai")).toString());
         return wallet;
+    }
+
+    private boolean paymentAvailable(String userId) {
+        if (!alipay.ready() || allowedEmail.isEmpty()) return false;
+        if ("*".equals(allowedEmail)) return true;
+        return users.findById(userId)
+            .map(user -> allowedEmail.equalsIgnoreCase(user.getEmail()))
+            .orElse(false);
     }
 }

@@ -106,10 +106,11 @@ public class PetClaimService {
 
     public DownloadTicket ticket(String userId) {
         requireClaim(userId);
-        release();
+        Release release = release();
         Instant now = Instant.now();
         String value = JWT.create().withIssuer(issuer).withSubject(userId)
             .withClaim("purpose", "pet-download")
+            .withClaim("releaseSha256", release.sha256())
             .withIssuedAt(now).withExpiresAt(now.plus(15, ChronoUnit.MINUTES))
             .sign(algorithm);
         return new DownloadTicket("/api/pets/download?ticket=" + value);
@@ -117,16 +118,21 @@ public class PetClaimService {
 
     public Path download(String ticket) {
         String userId;
+        String ticketSha256;
         try {
-            userId = downloadVerifier.verify(ticket).getSubject();
+            var verified = downloadVerifier.verify(ticket);
+            userId = verified.getSubject();
+            ticketSha256 = verified.getClaim("releaseSha256").asString();
         } catch (JWTVerificationException | IllegalArgumentException ex) {
             throw new AccessDeniedException("下载链接已失效，请返回领取页重试");
         }
-        if (userId == null || userId.isBlank()) {
+        if (userId == null || userId.isBlank() || ticketSha256 == null) {
             throw new AccessDeniedException("下载链接已失效，请返回领取页重试");
         }
         requireClaim(userId);
-        requireArchive();
+        if (!ticketSha256.equals(release().sha256())) {
+            throw new AccessDeniedException("桌宠版本已更新，请重新获取下载链接");
+        }
         return archive;
     }
 

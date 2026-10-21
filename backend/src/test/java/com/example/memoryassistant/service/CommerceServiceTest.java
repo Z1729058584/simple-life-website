@@ -3,11 +3,15 @@ package com.example.memoryassistant.service;
 import com.example.memoryassistant.entity.CommerceOrderEntity;
 import com.example.memoryassistant.entity.AiCreditWalletEntity;
 import com.example.memoryassistant.entity.SkinEntitlementEntity;
+import com.example.memoryassistant.entity.UserEntity;
 import com.example.memoryassistant.repository.AiCreditWalletRepository;
 import com.example.memoryassistant.repository.CommerceOrderRepository;
 import com.example.memoryassistant.repository.SkinEntitlementRepository;
+import com.example.memoryassistant.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.net.URI;
+import java.net.URLDecoder;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
@@ -30,6 +34,7 @@ class CommerceServiceTest {
     private AiCreditWalletRepository wallets;
     private DeepSeekClient deepSeek;
     private PetClaimService claims;
+    private UserRepository users;
     private KeyPair keys;
     private AlipayGateway gateway;
     private CommerceService commerce;
@@ -40,6 +45,7 @@ class CommerceServiceTest {
         wallets = mock(AiCreditWalletRepository.class);
         deepSeek = mock(DeepSeekClient.class);
         claims = mock(PetClaimService.class);
+        users = mock(UserRepository.class);
         when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(true, "now"));
         keys = KeyPairGenerator.getInstance("RSA").generateKeyPair();
         gateway = new AlipayGateway(new ObjectMapper(), "test-app",
@@ -47,7 +53,7 @@ class CommerceServiceTest {
             Base64.getEncoder().encodeToString(keys.getPublic().getEncoded()), "2088000000000000",
             "https://simplelifesimplelove.net.cn/api/commerce/alipay/notify",
             "https://simplelifesimplelove.net.cn/home.html", "https://openapi.alipaydev.com/gateway.do", true);
-        commerce = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims);
+        commerce = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, "*");
     }
 
     @Test void catalogAndCheckoutUseFixedPrices() {
@@ -59,6 +65,53 @@ class CommerceServiceTest {
         assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", "unknown"));
         when(skins.existsById("owner")).thenReturn(true);
         assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.SKIN));
+    }
+
+    @Test void checkoutSignatureMatchesGatewayRequestParameters() throws Exception {
+        when(orders.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        String rawQuery = URI.create(commerce.createOrder("owner", CommerceService.SKIN).paymentUrl()).getRawQuery();
+        Map<String, String> params = new TreeMap<>();
+        for (String part : rawQuery.split("&")) {
+            String[] entry = part.split("=", 2);
+            params.put(URLDecoder.decode(entry[0], StandardCharsets.UTF_8),
+                URLDecoder.decode(entry[1], StandardCharsets.UTF_8));
+        }
+        String encoded = params.remove("sign");
+        assertEquals("RSA2", params.get("sign_type"));
+        String body = params.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue())
+            .collect(Collectors.joining("&"));
+        Signature verifier = Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(keys.getPublic());
+        verifier.update(body.getBytes(StandardCharsets.UTF_8));
+        assertTrue(verifier.verify(Base64.getDecoder().decode(encoded)));
+    }
+
+    @Test void realCheckoutCanBeLimitedToOneAccount() {
+        CommerceService closed = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, "");
+        assertFalse(closed.status("owner").paymentAvailable());
+        assertThrows(IllegalArgumentException.class, () -> closed.createOrder("owner", CommerceService.SKIN));
+
+        UserEntity owner = new UserEntity();
+        owner.setEmail("test@example.com");
+        when(users.findById("owner")).thenReturn(Optional.of(owner));
+        CommerceService scoped = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims,
+            users, "TEST@example.com");
+        assertTrue(scoped.status("owner").paymentAvailable());
+        assertFalse(scoped.status("another-user").paymentAvailable());
+        assertThrows(IllegalArgumentException.class,
+            () -> scoped.createOrder("another-user", CommerceService.SKIN));
+    }
+
+    @Test void malformedMerchantKeysDoNotOpenCheckout() {
+        String privateKey = Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded());
+        String publicKey = Base64.getEncoder().encodeToString(keys.getPublic().getEncoded());
+        String notifyUrl = "https://simplelifesimplelove.net.cn/api/commerce/alipay/notify";
+        String returnUrl = "https://simplelifesimplelove.net.cn/home.html";
+        String gatewayUrl = "https://openapi.alipay.com/gateway.do";
+        assertFalse(new AlipayGateway(new ObjectMapper(), "test-app", "invalid", publicKey,
+            "2088000000000000", notifyUrl, returnUrl, gatewayUrl, true).ready());
+        assertFalse(new AlipayGateway(new ObjectMapper(), "test-app", privateKey, "invalid",
+            "2088000000000000", notifyUrl, returnUrl, gatewayUrl, true).ready());
     }
 
     @Test void onlyVerifiedMatchingPaymentGrantsSkinOnce() throws Exception {

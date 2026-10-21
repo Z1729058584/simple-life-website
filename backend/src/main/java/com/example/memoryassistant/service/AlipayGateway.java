@@ -56,9 +56,13 @@ public class AlipayGateway {
         if (!notifyUrl.startsWith("https://") || !returnUrl.startsWith("https://")) return false;
         try {
             URI gateway = URI.create(gatewayUrl);
-            return "https".equals(gateway.getScheme())
-                && ("openapi.alipay.com".equals(gateway.getHost()) || "openapi.alipaydev.com".equals(gateway.getHost()));
-        } catch (IllegalArgumentException ex) {
+            if (!"https".equals(gateway.getScheme())
+                || !("openapi.alipay.com".equals(gateway.getHost()) || "openapi.alipaydev.com".equals(gateway.getHost()))) return false;
+            KeyFactory rsa = KeyFactory.getInstance("RSA");
+            rsa.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(clean(privateKey))));
+            rsa.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(clean(publicKey))));
+            return true;
+        } catch (Exception ex) {
             return false;
         }
     }
@@ -88,7 +92,7 @@ public class AlipayGateway {
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("无法生成支付订单", ex);
         }
-        params.put("sign", sign(canonical(params)));
+        params.put("sign", sign(canonical(params, true)));
         return gatewayUrl + "?" + params.entrySet().stream()
             .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
                 + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
@@ -103,7 +107,7 @@ public class AlipayGateway {
             byte[] key = Base64.getDecoder().decode(clean(publicKey));
             Signature verifier = Signature.getInstance("SHA256withRSA");
             verifier.initVerify(KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(key)));
-            verifier.update(canonical(notification).getBytes(StandardCharsets.UTF_8));
+            verifier.update(canonical(notification, false).getBytes(StandardCharsets.UTF_8));
             return verifier.verify(Base64.getDecoder().decode(encoded));
         } catch (Exception ex) {
             return false;
@@ -122,10 +126,10 @@ public class AlipayGateway {
         }
     }
 
-    private static String canonical(Map<String, String> params) {
+    private static String canonical(Map<String, String> params, boolean includeSignType) {
         Map<String, String> sorted = new TreeMap<>(params);
         sorted.remove("sign");
-        sorted.remove("sign_type");
+        if (!includeSignType) sorted.remove("sign_type");
         return sorted.entrySet().stream()
             .filter(e -> e.getValue() != null && !e.getValue().isEmpty())
             .map(e -> e.getKey() + "=" + e.getValue())
