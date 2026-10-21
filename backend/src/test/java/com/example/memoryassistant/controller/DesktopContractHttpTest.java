@@ -1,0 +1,224 @@
+package com.example.memoryassistant.controller;
+
+import com.example.memoryassistant.entity.SkinEntitlementEntity;
+import com.example.memoryassistant.repository.SkinEntitlementRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "server.address=127.0.0.1",
+    "app.commerce.enabled=false",
+    "app.deepseek-api-key=",
+    "app.alipay.merchant-private-key=",
+    "app.alipay.public-key=",
+    "spring.jpa.hibernate.ddl-auto=create-drop"
+})
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+class DesktopContractHttpTest {
+    private static final Path TEMP_DIR;
+    private static final Path PACKAGE;
+    private static final String EXPECTED_SHA256;
+    private static final long EXPECTED_BYTES;
+    private static final String VERSION = System.getProperty("joint.version", "2.18.1");
+
+    static {
+        try {
+            TEMP_DIR = Files.createTempDirectory("simple-life-desktop-http-");
+            TEMP_DIR.toFile().deleteOnExit();
+            TEMP_DIR.resolve("test.db").toFile().deleteOnExit();
+            TEMP_DIR.resolve("test.db-wal").toFile().deleteOnExit();
+            TEMP_DIR.resolve("test.db-shm").toFile().deleteOnExit();
+            String externalPackage = System.getProperty("joint.package");
+            if (externalPackage == null || externalPackage.isBlank()) {
+                PACKAGE = TEMP_DIR.resolve("XiaoQiangPet-Setup-" + VERSION + ".exe");
+                PACKAGE.toFile().deleteOnExit();
+                Files.write(PACKAGE, new byte[] {'M', 'Z', 1, 2, 3, 4});
+                EXPECTED_BYTES = 6;
+                EXPECTED_SHA256 = sha256(PACKAGE);
+            } else {
+                PACKAGE = Path.of(externalPackage).toAbsolutePath();
+                EXPECTED_BYTES = Long.parseLong(System.getProperty("joint.bytes"));
+                EXPECTED_SHA256 = System.getProperty("joint.sha256");
+                if (EXPECTED_SHA256 == null || !EXPECTED_SHA256.matches("[0-9a-f]{64}")) {
+                    throw new IllegalArgumentException("joint.sha256 must be the expected release SHA-256");
+                }
+            }
+        } catch (Exception ex) {
+            throw new ExceptionInInitializerError(ex);
+        }
+    }
+
+    @DynamicPropertySource
+    static void testProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + TEMP_DIR.resolve("test.db"));
+        registry.add("app.jwt-secret", () -> "desktop-contract-" + TEMP_DIR.getFileName());
+        registry.add("app.pet-download-file", () -> PACKAGE.toString());
+        registry.add("app.pet-release-version", () -> VERSION);
+        registry.add("app.pet-release-sha256", () -> EXPECTED_SHA256);
+        registry.add("app.pet-release-notes", () -> "Desktop contract test");
+    }
+
+    @LocalServerPort private int port;
+    @Autowired private ObjectMapper json;
+    @Autowired private SkinEntitlementRepository entitlements;
+    private final HttpClient http = HttpClient.newHttpClient();
+
+    @Test
+    void entitlementFollowsThePaidAccountScopeAndRevocation() throws Exception {
+        Account owner = register();
+        assertEquals(403, request("POST", "/api/pets/device-pairing", owner.jwt(), null,
+            Map.of("scopes", List.of("entitlements"))).statusCode());
+        claim(owner);
+        Device device = pair(owner, List.of("entitlements"));
+        assertFalse(body(request("GET", "/api/desktop/entitlements", null, device.token(), null))
+            .get("orangeLonghairOwned").asBoolean());
+        assertEquals(403, request("GET", "/api/desktop/release", null, device.token(), null).statusCode());
+
+        SkinEntitlementEntity entitlement = new SkinEntitlementEntity();
+        entitlement.setUserId(owner.id());
+        entitlement.setOrderId(UUID.randomUUID().toString());
+        entitlement.setGrantedAt(LocalDateTime.now());
+        entitlements.saveAndFlush(entitlement);
+        assertTrue(body(request("GET", "/api/desktop/entitlements", null, device.token(), null))
+            .get("orangeLonghairOwned").asBoolean());
+
+        Account other = register();
+        claim(other);
+        Device otherDevice = pair(other, List.of("entitlements"));
+        assertFalse(body(request("GET", "/api/desktop/entitlements", null, otherDevice.token(), null))
+            .get("orangeLonghairOwned").asBoolean());
+        assertEquals(403, request("DELETE", "/api/pets/devices/" + device.id(), other.jwt(), null, null)
+            .statusCode());
+
+        entitlements.deleteById(owner.id());
+        assertFalse(body(request("GET", "/api/desktop/entitlements", null, device.token(), null))
+            .get("orangeLonghairOwned").asBoolean());
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + device.id(), owner.jwt(), null, null)
+            .statusCode());
+        assertEquals(403, request("GET", "/api/desktop/entitlements", null, device.token(), null)
+            .statusCode());
+    }
+
+    @Test
+    void updaterTicketStreamsTheExactConfiguredPackage() throws Exception {
+        Account owner = register();
+        claim(owner);
+        Device device = pair(owner, List.of("updates"));
+        assertEquals(403, request("GET", "/api/desktop/entitlements", null, device.token(), null)
+            .statusCode());
+        assertEquals(403, request("GET", "/api/desktop/release", null, null, null).statusCode());
+
+        JsonNode release = body(request("GET", "/api/desktop/release", null, device.token(), null));
+        assertEquals(VERSION, release.get("version").asText());
+        assertEquals(PACKAGE.getFileName().toString(), release.get("fileName").asText());
+        assertEquals(EXPECTED_BYTES, release.get("bytes").asLong());
+        assertEquals(EXPECTED_SHA256, release.get("sha256").asText());
+
+        String url = body(request("POST", "/api/desktop/release-ticket", null, device.token(), null))
+            .get("url").asText();
+        assertTrue(url.startsWith("/api/pets/download?ticket="));
+        HttpResponse<InputStream> download = http.send(HttpRequest.newBuilder(uri(url)).GET().build(),
+            HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200, download.statusCode());
+        assertEquals(EXPECTED_BYTES, Long.parseLong(download.headers().firstValue("content-length").orElseThrow()));
+        assertTrue(download.headers().firstValue("content-disposition").orElseThrow()
+            .contains(PACKAGE.getFileName().toString()));
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        long count = 0;
+        try (InputStream stream = download.body()) {
+            byte[] buffer = new byte[64 * 1024];
+            for (int read; (read = stream.read(buffer)) >= 0;) {
+                digest.update(buffer, 0, read);
+                count += read;
+            }
+        }
+        assertEquals(EXPECTED_BYTES, count);
+        assertEquals(EXPECTED_SHA256, HexFormat.of().formatHex(digest.digest()));
+        assertEquals(403, request("GET", url + "changed", null, null, null).statusCode());
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + device.id(), owner.jwt(), null, null)
+            .statusCode());
+        assertEquals(403, request("GET", "/api/desktop/release", null, device.token(), null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/release-ticket", null, device.token(), null)
+            .statusCode());
+    }
+
+    private Account register() throws Exception {
+        String email = "desktop-" + UUID.randomUUID() + "@example.test";
+        String password = "test-password-123";
+        HttpResponse<String> response = request("POST", "/api/auth/register", null, null,
+            Map.of("email", email, "password", password));
+        assertEquals(200, response.statusCode());
+        String userId = body(response).get("user").get("id").asText();
+        JsonNode login = body(request("POST", "/api/auth/login", null, null,
+            Map.of("email", email, "password", password)));
+        assertEquals(userId, login.get("user").get("id").asText());
+        return new Account(login.get("token").asText(), userId);
+    }
+
+    private void claim(Account account) throws Exception {
+        assertTrue(body(request("POST", "/api/pets/claim", account.jwt(), null, null))
+            .get("claimed").asBoolean());
+    }
+
+    private Device pair(Account account, List<String> scopes) throws Exception {
+        String code = body(request("POST", "/api/pets/device-pairing", account.jwt(), null,
+            Map.of("scopes", scopes))).get("code").asText();
+        JsonNode result = body(request("POST", "/api/desktop/pair", null, null,
+            Map.of("code", code, "deviceName", "HTTP contract test")));
+        assertEquals(403, request("POST", "/api/desktop/pair", null, null,
+            Map.of("code", code, "deviceName", "replay")).statusCode());
+        return new Device(result.get("token").asText(), result.get("deviceId").asText());
+    }
+
+    private JsonNode body(HttpResponse<String> response) throws Exception {
+        assertEquals(200, response.statusCode());
+        return json.readTree(response.body());
+    }
+
+    private HttpResponse<String> request(String method, String path, String jwt, String deviceToken,
+                                         Object payload) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri(path));
+        if (jwt != null) builder.header("Authorization", "Bearer " + jwt);
+        if (deviceToken != null) builder.header("X-Pet-Device-Token", deviceToken);
+        if (payload != null) builder.header("Content-Type", "application/json");
+        builder.method(method, payload == null ? HttpRequest.BodyPublishers.noBody()
+            : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload), StandardCharsets.UTF_8));
+        return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://127.0.0.1:" + port + path);
+    }
+
+    private static String sha256(Path file) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    }
+
+    private record Account(String jwt, String id) {}
+    private record Device(String token, String id) {}
+}
