@@ -77,7 +77,16 @@ jobs:
           ./mvnw -B package -DskipTests
 
       - name: Validate portal scripts
-        run: node --check portal/home.js
+        run: |
+          for script in portal/*.js; do
+            node --check "$script"
+          done
+
+      - name: Validate release checks and rollback
+        run: |
+          bash -n deploy/check-public-readiness.sh deploy/deploy-from-runner.sh deploy/pet-release-guard.sh
+          bash deploy/tests/pet-release-guard-selftest.sh
+          bash deploy/tests/deploy-release-transaction-selftest.sh
 
       - name: Deploy private preview
         run: sudo /usr/local/sbin/deploy-simple-life

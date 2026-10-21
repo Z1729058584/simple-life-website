@@ -1,0 +1,10 @@
+# Copy to /etc/simple-life/pet-release.approved as root:root mode 600 only after release approval.
+# WEBSITE_REVISION must be the exact website commit that will be pushed to main.
+# The manifest contains no account, payment or AI secrets. Use one assignment per key.
+WEBSITE_REVISION=<40-character-approved-website-commit>
+PET_RELEASE_VERSION=<final-version>
+PET_RELEASE_FILE_NAME=<final-windows-package.exe>
+PET_RELEASE_BYTES=<exact-byte-count>
+PET_RELEASE_SHA256=<64-character-sha256>
+PET_DOWNLOAD_FILE=/opt/simple-life/downloads/<final-windows-package.exe>
+PET_RELEASE_NOTES=<reviewed-release-notes>

@@ -1,5 +1,7 @@
 # XiaoQiangPet v2.18.1 release candidate: website/server switch
 
+> Historical plan. v2.18.1 is superseded and must not be published using the values below. Use [PET-RELEASE-RUNBOOK.md](PET-RELEASE-RUNBOOK.md) and the latest [release tracker](PET-RELEASE-TRACKER.md). Real payment, v2.18.2 pairing and purchased-skin display have since passed; installation acceptance remains pending.
+
 Status: **not approved for public release**. This is a handoff plan, not an instruction to deploy now. Do not replace the current v2.12.15 download until the Windows installer and a real paired account have passed the joint checks in `PET-RELEASE-TRACKER.md`.
 
 ## Exact candidate and current state (2026-10-20, Asia/Shanghai)

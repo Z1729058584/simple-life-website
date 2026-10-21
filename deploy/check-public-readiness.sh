@@ -14,12 +14,25 @@ systemctl is-active --quiet simple-life-api || fail 'API service is not active.'
 systemctl is-active --quiet simple-life-web || fail 'private web service is not active.'
 curl --fail --silent --show-error --max-time 5 \
   http://127.0.0.1:8090/api/health >/dev/null || fail 'private API health check failed.'
-release_file=$(sed -n 's/^PET_DOWNLOAD_FILE=//p' /etc/simple-life/api.env | tail -n 1)
-if test -z "$release_file"; then
+environment_file=/etc/simple-life/api.env
+release_file=$(sed -n 's/^PET_DOWNLOAD_FILE=//p' "$environment_file" | tail -n 1)
+release_version=$(sed -n 's/^PET_RELEASE_VERSION=//p' "$environment_file" | tail -n 1)
+release_sha=$(sed -n 's/^PET_RELEASE_SHA256=//p' "$environment_file" | tail -n 1)
+if test -z "$release_file" && test -z "$release_version" && test -z "$release_sha"; then
   release_file="$site_root/downloads/XiaoQiangPet-v2.12.15-windows-x64.zip"
+  release_version=2.12.15
+  release_sha=cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878
+else
+  test -n "$release_file" && test -n "$release_version" && test -n "$release_sha" || \
+    fail 'PET_DOWNLOAD_FILE, PET_RELEASE_VERSION and PET_RELEASE_SHA256 must be set together.'
 fi
 release_file=${release_file#\"}
 release_file=${release_file%\"}
+release_version=${release_version#\"}
+release_version=${release_version%\"}
+release_sha=${release_sha#\"}
+release_sha=${release_sha%\"}
+[[ "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'the desktop release version is invalid.'
 resolved_release=$(realpath -e -- "$release_file") || fail 'the configured desktop package is missing.'
 case "$resolved_release" in
   "$site_root/downloads/"*) ;;
@@ -27,16 +40,29 @@ case "$resolved_release" in
 esac
 test -f "$resolved_release" && test -s "$resolved_release" || \
   fail 'the configured gated desktop package is missing or empty.'
-release_sha=$(sed -n 's/^PET_RELEASE_SHA256=//p' /etc/simple-life/api.env | tail -n 1)
-if test -z "$release_sha"; then
-  release_sha=cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878
-fi
-release_sha=${release_sha#\"}
-release_sha=${release_sha%\"}
+runuser -u simplelife -- test -r "$resolved_release" || \
+  fail 'the API service user cannot read the desktop package.'
 [[ "$release_sha" =~ ^[0-9a-fA-F]{64}$ ]] || fail 'the desktop package SHA-256 is not configured correctly.'
 actual_sha=$(sha256sum -- "$resolved_release")
 actual_sha=${actual_sha%% *}
 test "${actual_sha,,}" = "${release_sha,,}" || fail 'the gated desktop package SHA-256 does not match configuration.'
+current_manifest=/etc/simple-life/pet-release.current
+if test -e "$current_manifest" || test -L "$current_manifest"; then
+  test -f "$current_manifest" && test ! -L "$current_manifest" && \
+    test "$(stat -c %u -- "$current_manifest")" = 0 || fail 'current release manifest is not root-owned.'
+  case "$(stat -c %a -- "$current_manifest")" in
+    400|600) ;;
+    *) fail 'current release manifest permissions are unsafe.' ;;
+  esac
+  release_guard=/usr/local/sbin/simple-life-pet-release-guard
+  test -x "$release_guard" || fail 'release guard is missing.'
+  "$release_guard" verify "$current_manifest" - "$environment_file" \
+    "$site_root/portal" "$site_root/downloads" simplelife || fail 'approved release metadata differs from active files.'
+fi
+grep -Fq "$release_version" "$site_root/portal/claim.html" || \
+  fail 'the claim page does not show the configured desktop version.'
+grep -Fiq "$release_sha" "$site_root/portal/claim.html" || \
+  fail 'the claim page does not show the configured desktop SHA-256.'
 
 for page in index.html home.html register.html claim.html manual.html; do
   page_path="$site_root/portal/$page"

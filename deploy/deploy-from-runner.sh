@@ -7,6 +7,9 @@ workspace=/opt/actions-runner/_work/simple-life-website/simple-life-website
 app_root=/opt/simple-life
 data_root=/var/lib/simple-life
 environment_file=/etc/simple-life/api.env
+approved_manifest=/etc/simple-life/pet-release.approved
+current_manifest=/etc/simple-life/pet-release.current
+release_guard=/usr/local/sbin/simple-life-pet-release-guard
 
 test "$(realpath "$workspace")" = "$workspace"
 test -f "$workspace/frontend/dist/index.html"
@@ -52,28 +55,103 @@ test -f "$release_root/deploy/nginx.conf"
 
 environment_hash=$(sha256sum "$environment_file")
 environment_hash=${environment_hash%% *}
+release_mode=false
+environment_switched=false
+manifest_switched=false
+environment_stage_file="$environment_file.switch-$stamp"
+manifest_stage_file="$current_manifest.switch-$stamp"
+
+secure_manifest() {
+  test -f "$1" && test ! -L "$1" && test "$(stat -c %u -- "$1")" = 0 || return 1
+  case "$(stat -c %a -- "$1")" in 400|600) ;; *) return 1 ;; esac
+}
+
+if test -e "$approved_manifest" || test -L "$approved_manifest" || \
+   test -e "$current_manifest" || test -L "$current_manifest"; then
+  test -x "$release_guard" && test ! -L "$release_guard"
+  test "$(stat -c %u -- "$release_guard")" = 0
+  case "$(stat -c %a -- "$release_guard")" in 700|750|755) ;; *) exit 1 ;; esac
+  cmp -s "$workspace/deploy/pet-release-guard.sh" "$release_guard"
+fi
+if test -e "$approved_manifest" || test -L "$approved_manifest"; then
+  secure_manifest "$approved_manifest"
+  if test -e "$current_manifest" || test -L "$current_manifest"; then
+    secure_manifest "$current_manifest"
+    "$release_guard" verify "$current_manifest" - "$environment_file" \
+      "$app_root/portal" "$app_root/downloads" simplelife
+  fi
+  "$release_guard" stage "$approved_manifest" "$revision" "$environment_file" \
+    "$release_root/portal" "$app_root/downloads" simplelife "$backup_root/api.env.next"
+  install -o root -g root -m 600 "$environment_file" "$backup_root/api.env.previous"
+  if test -e "$current_manifest"; then
+    install -o root -g root -m 600 "$current_manifest" "$backup_root/pet-release.current.previous"
+  fi
+  release_mode=true
+elif test -e "$current_manifest" || test -L "$current_manifest"; then
+  secure_manifest "$current_manifest"
+  "$release_guard" verify "$current_manifest" - "$environment_file" \
+    "$release_root/portal" "$app_root/downloads" simplelife
+else
+  # An ordinary website push must keep advertising the currently configured package.
+  active_version=$(sed -n 's/^PET_RELEASE_VERSION=//p' "$environment_file" | tail -n 1)
+  active_sha=$(sed -n 's/^PET_RELEASE_SHA256=//p' "$environment_file" | tail -n 1)
+  if test -z "$active_version" && test -z "$active_sha"; then
+    active_version=2.12.15
+    active_sha=cd33aef4c0d30d596042f535266e2b12cc8b106fb94ba1d914621f0bc6dc5878
+  fi
+  test -n "$active_version" && test -n "$active_sha"
+  active_version=${active_version#\"}; active_version=${active_version%\"}
+  active_sha=${active_sha#\"}; active_sha=${active_sha%\"}
+  grep -Fq "$active_version" "$release_root/portal/index.html"
+  grep -Fq "$active_version" "$release_root/portal/claim.html"
+  grep -Fiq "$active_sha" "$release_root/portal/claim.html"
+fi
 phase=prepare
 
 rollback() {
   rc=$?
   trap - ERR
   set +e
-  systemctl stop simple-life-api simple-life-web
-  install -d -m 700 "$failed_root"
+  rollback_failed=false
+  if ! systemctl stop simple-life-api simple-life-web; then rollback_failed=true; fi
+  if test "$rollback_failed" = true; then
+    printf 'Deployment failed; could not stop services for rollback. Manual recovery required.\n' >&2
+    exit "$rc"
+  fi
+  if test "$environment_switched" = true; then
+    if ! install -o root -g root -m 600 "$backup_root/api.env.previous" "$environment_stage_file" ||
+       ! mv -f "$environment_stage_file" "$environment_file"; then rollback_failed=true; fi
+  fi
+  if test "$manifest_switched" = true; then
+    if test -f "$backup_root/pet-release.current.previous"; then
+      if ! install -o root -g root -m 600 "$backup_root/pet-release.current.previous" "$manifest_stage_file" ||
+         ! mv -f "$manifest_stage_file" "$current_manifest"; then rollback_failed=true; fi
+    else
+      if ! rm -f -- "$current_manifest"; then rollback_failed=true; fi
+    fi
+  fi
+  rm -f -- "$environment_stage_file" "$manifest_stage_file"
+  if ! install -d -m 700 "$failed_root"; then rollback_failed=true; fi
   for item in app.jar portal frontend deploy REVISION; do
     if test "$phase" = switch && test -e "$app_root/$item"; then
-      mv "$app_root/$item" "$failed_root/$item"
+      if ! mv "$app_root/$item" "$failed_root/$item"; then rollback_failed=true; fi
     fi
     if test -e "$backup_root/$item"; then
-      mv "$backup_root/$item" "$app_root/$item"
+      if ! mv "$backup_root/$item" "$app_root/$item"; then rollback_failed=true; fi
     fi
   done
-  install -m 644 \
+  if test "$rollback_failed" = true; then
+    printf 'Deployment failed; rollback could not restore all files. Services remain stopped; manual recovery required.\n' >&2
+    exit "$rc"
+  fi
+  if ! install -m 644 \
     "$app_root/deploy/simple-life-api.service" \
     "$app_root/deploy/simple-life-web.service" \
-    /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl start simple-life-api simple-life-web
+    /etc/systemd/system/ || ! systemctl daemon-reload ||
+     ! systemctl start simple-life-api simple-life-web; then
+    printf 'Deployment failed; restored files but could not restart services. Manual recovery required.\n' >&2
+    exit "$rc"
+  fi
   printf 'Deployment failed; previous release restored (exit %s).\n' "$rc" >&2
   exit "$rc"
 }
@@ -95,6 +173,15 @@ for item in app.jar portal frontend deploy REVISION; do
   mv "$release_root/$item" "$app_root/$item"
 done
 
+if test "$release_mode" = true; then
+  current_environment_hash=$(sha256sum "$environment_file")
+  current_environment_hash=${current_environment_hash%% *}
+  test "$environment_hash" = "$current_environment_hash"
+  environment_switched=true
+  install -o root -g root -m 600 "$backup_root/api.env.next" "$environment_stage_file"
+  mv -f "$environment_stage_file" "$environment_file"
+fi
+
 install -m 644 \
   "$app_root/deploy/simple-life-api.service" \
   "$app_root/deploy/simple-life-web.service" \
@@ -114,12 +201,31 @@ for attempt in $(seq 1 90); do
 done
 test "$healthy" = true
 
+if test "$release_mode" = true; then
+  "$release_guard" verify "$approved_manifest" "$revision" "$environment_file" \
+    "$app_root/portal" "$app_root/downloads" simplelife
+  expected_environment_hash=$(sha256sum "$backup_root/api.env.next")
+else
+  expected_environment_hash=$environment_hash
+  if test -e "$current_manifest"; then
+    "$release_guard" verify "$current_manifest" - "$environment_file" \
+      "$app_root/portal" "$app_root/downloads" simplelife
+  fi
+fi
+expected_environment_hash=${expected_environment_hash%% *}
 current_environment_hash=$(sha256sum "$environment_file")
 current_environment_hash=${current_environment_hash%% *}
-test "$environment_hash" = "$current_environment_hash"
+test "$expected_environment_hash" = "$current_environment_hash"
 test -s "$data_root/memory.db"
 systemctl is-active --quiet simple-life-api
 systemctl is-active --quiet simple-life-web
+
+if test "$release_mode" = true; then
+  manifest_switched=true
+  install -o root -g root -m 600 "$approved_manifest" "$manifest_stage_file"
+  mv -f "$manifest_stage_file" "$current_manifest"
+  mv "$approved_manifest" "$backup_root/pet-release.approved.used"
+fi
 
 trap - ERR
 printf 'Deployed %s successfully. Backup: %s\n' "$revision" "$backup_root"
