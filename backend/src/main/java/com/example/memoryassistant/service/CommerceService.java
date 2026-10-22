@@ -32,18 +32,20 @@ public class CommerceService {
     private final AiCreditWalletRepository wallets;
     private final AlipayGateway alipay;
     private final DeepSeekClient deepSeek;
+    private final PlatformAiAccess aiAccess;
     private final PetClaimService claims;
     private final UserRepository users;
     private final String allowedEmail;
 
     public CommerceService(CommerceOrderRepository orders, SkinEntitlementRepository skins,
         AiCreditWalletRepository wallets, AlipayGateway alipay, DeepSeekClient deepSeek, PetClaimService claims,
-        UserRepository users, @Value("${app.commerce.allowed-email:}") String allowedEmail) {
+        UserRepository users, PlatformAiAccess aiAccess, @Value("${app.commerce.allowed-email:}") String allowedEmail) {
         this.orders = orders;
         this.skins = skins;
         this.wallets = wallets;
         this.alipay = alipay;
         this.deepSeek = deepSeek;
+        this.aiAccess = aiAccess;
         this.claims = claims;
         this.users = users;
         this.allowedEmail = allowedEmail.trim();
@@ -53,19 +55,28 @@ public class CommerceService {
     public record Order(String id, String productId, int amountCents, String status, String createdAt) {}
     public record Status(boolean skinOwned, int monthlyFreeTotal, int freeRemaining, int paidCredits,
                          boolean paymentAvailable, boolean aiAvailable, List<Product> products, List<Order> orders) {}
+    public record AiStatus(boolean available, int monthlyFreeTotal, int freeRemaining,
+                           int paidCredits, boolean paymentAvailable) {}
     public record Checkout(String orderId, String paymentUrl) {}
 
     public Status status(String userId) {
-        String month = YearMonth.now(ZoneId.of("Asia/Shanghai")).toString();
-        AiCreditWalletEntity wallet = wallets.findById(userId).orElse(null);
-        int freeUsed = wallet != null && month.equals(wallet.getFreeMonth()) ? wallet.getFreeUsed() : 0;
-        return new Status(skins.existsById(userId), MONTHLY_FREE, Math.max(0, MONTHLY_FREE - freeUsed),
-            wallet == null ? 0 : wallet.getPaidCredits(), paymentAvailable(userId), deepSeek.isAvailable(),
+        AiStatus ai = aiStatus(userId);
+        return new Status(skins.existsById(userId), ai.monthlyFreeTotal(), ai.freeRemaining(),
+            ai.paidCredits(), paymentAvailable(userId), ai.available(),
             List.of(new Product(SKIN, "橘绒长毛猫", PRICE_CENTS, "一次性购买，绑定网站账号"),
                 new Product(AI_100, "AI 陪伴 100 次", PRICE_CENTS, "每月先享 2 次免费额度；加购次数不按月清零")),
             orders.findTop10ByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(o -> new Order(o.getId(), o.getProductId(), o.getAmountCents(), o.getStatus(),
                     o.getCreatedAt().atOffset(ZoneOffset.UTC).toString())).toList());
+    }
+
+    public AiStatus aiStatus(String userId) {
+        String month = YearMonth.now(ZoneId.of("Asia/Shanghai")).toString();
+        AiCreditWalletEntity wallet = wallets.findById(userId).orElse(null);
+        int freeUsed = wallet != null && month.equals(wallet.getFreeMonth()) ? wallet.getFreeUsed() : 0;
+        boolean available = deepSeek.isAvailable() && aiAccess.allowed(userId) && deepSeek.hasCapacity();
+        return new AiStatus(available, MONTHLY_FREE, Math.max(0, MONTHLY_FREE - freeUsed),
+            wallet == null ? 0 : wallet.getPaidCredits(), available && paymentAvailable(userId));
     }
 
     public boolean skinOwned(String userId) { return skins.existsById(userId); }
@@ -74,6 +85,9 @@ public class CommerceService {
     public Checkout createOrder(String userId, String productId) {
         if (!SKIN.equals(productId) && !AI_100.equals(productId)) throw new IllegalArgumentException("商品不存在");
         if (!paymentAvailable(userId)) throw new IllegalArgumentException("支付宝支付尚未开通，请稍后再试");
+        if (AI_100.equals(productId) && (!deepSeek.isAvailable() || !aiAccess.allowed(userId) || !deepSeek.hasCapacity())) {
+            throw new IllegalArgumentException("平台 AI 当前不可用，暂不能购买次数");
+        }
         if (SKIN.equals(productId) && !claims.status(userId).claimed()) throw new IllegalArgumentException("请先免费领取经典小强，再购买皮肤");
         if (SKIN.equals(productId) && skins.existsById(userId)) throw new IllegalArgumentException("该皮肤已归你所有，无需重复购买");
         CommerceOrderEntity order = new CommerceOrderEntity();

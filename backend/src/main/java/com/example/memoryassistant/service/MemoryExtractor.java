@@ -119,6 +119,9 @@ public class MemoryExtractor {
                 extracted.add(new MemoryCandidate(category, key, value, confidence, source, false, null));
             }
             return extracted;
+        } catch (AiCapacityException ex) {
+            // The main reply is already available; optional extraction must not discard it.
+            return List.of();
         } catch (Exception ignored) {
             // 抽取失败只影响增强能力，不应中断主请求。
             return List.of();

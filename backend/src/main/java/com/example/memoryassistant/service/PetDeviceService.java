@@ -86,7 +86,17 @@ public class PetDeviceService {
         return requireOwner(token, PET_HOME_SCOPE);
     }
 
+    public String requirePairedOwner(String token) {
+        return requirePairedDevice(token).getUserId();
+    }
+
     public String requireOwner(String token, String scope) {
+        PetDeviceEntity device = requirePairedDevice(token);
+        if (!scopesOf(device).contains(scope)) throw new AccessDeniedException("设备未获得此项同步权限");
+        return device.getUserId();
+    }
+
+    private PetDeviceEntity requirePairedDevice(String token) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) {
             throw new AccessDeniedException("桌宠设备未连接或授权已失效");
         }
@@ -95,9 +105,8 @@ public class PetDeviceService {
         if (device.getRevokedAt() != null || device.getPairedAt() == null) {
             throw new AccessDeniedException("桌宠设备未连接或授权已失效");
         }
-        if (!scopesOf(device).contains(scope)) throw new AccessDeniedException("设备未获得此项同步权限");
         requireClaim(device.getUserId());
-        return device.getUserId();
+        return device;
     }
 
     public List<Device> list(String userId) {

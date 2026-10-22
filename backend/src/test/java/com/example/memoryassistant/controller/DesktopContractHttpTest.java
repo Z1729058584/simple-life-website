@@ -89,6 +89,53 @@ class DesktopContractHttpTest {
     private final HttpClient http = HttpClient.newHttpClient();
 
     @Test
+    void websiteNameIsReadableByAnyPairedDeviceButCannotBeChangedByDesktop() throws Exception {
+        Account owner = register();
+        claim(owner);
+        Device basic = pair(owner, List.of("game-save"));
+        JsonNode initial = body(request("GET", "/api/desktop/profile", null, basic.token(), null));
+        assertEquals(2, initial.size());
+        assertEquals("小强", initial.get("name").asText());
+        assertTrue(initial.get("version").isNull());
+        assertEquals(403, request("GET", "/api/desktop/pet-home", null, basic.token(), null).statusCode());
+        String name = "橘".repeat(40);
+        JsonNode saved = body(request("PUT", "/api/pet-home", owner.jwt(), null, homeUpdate(null, "  " + name + "  ")));
+        long version = saved.get("version").asLong();
+        assertEquals(name, saved.get("home").get("name").asText());
+        JsonNode profile = body(request("GET", "/api/desktop/profile", null, basic.token(), null));
+        assertEquals(name, profile.get("name").asText());
+        assertEquals(version, profile.get("version").asLong());
+        assertFalse(profile.has("email")); assertFalse(profile.has("home"));
+
+        Device home = pair(owner, List.of("pet-home"));
+        assertEquals(403, request("PUT", "/api/desktop/pet-home", null, home.token(), homeUpdate(version, "改名"))
+            .statusCode());
+        assertEquals(400, request("PUT", "/api/desktop/pet-home", null, home.token(), homeUpdate(null, "改名"))
+            .statusCode());
+        body(request("PUT", "/api/desktop/pet-home", null, home.token(), homeUpdate(version, name)));
+        assertEquals(400, request("PUT", "/api/pet-home", owner.jwt(), null, homeUpdate(version + 1, "bad\nname"))
+            .statusCode());
+        assertEquals(400, request("PUT", "/api/pet-home", owner.jwt(), null, homeUpdate(version + 1, "橘".repeat(41)))
+            .statusCode());
+
+        Account fresh = register(); claim(fresh);
+        Device freshDevice = pair(fresh, List.of("pet-home"));
+        assertEquals(403, request("PUT", "/api/desktop/pet-home", null, freshDevice.token(), homeUpdate(null, "首次改名"))
+            .statusCode());
+        body(request("PUT", "/api/desktop/pet-home", null, freshDevice.token(), homeUpdate(null, "小强")));
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + basic.id(), owner.jwt(), null, null).statusCode());
+        assertEquals(403, request("GET", "/api/desktop/profile", null, basic.token(), null).statusCode());
+        assertEquals(403, request("GET", "/api/desktop/profile", null, null, null).statusCode());
+    }
+
+    private Map<String, Object> homeUpdate(Long version, String name) {
+        Map<String, Object> update = new java.util.HashMap<>();
+        update.put("version", version);
+        update.put("home", Map.of("name", name, "personality", "quiet", "likes", "sun", "published", false, "entries", List.of()));
+        return update;
+    }
+
+    @Test
     void entitlementFollowsThePaidAccountScopeAndRevocation() throws Exception {
         Account owner = register();
         assertEquals(403, request("POST", "/api/pets/device-pairing", owner.jwt(), null,

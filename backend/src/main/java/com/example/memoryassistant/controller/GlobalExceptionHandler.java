@@ -3,6 +3,7 @@ package com.example.memoryassistant.controller;
 import com.example.memoryassistant.model.ApiError;
 import com.example.memoryassistant.service.GameSaveConflictException;
 import com.example.memoryassistant.service.AiQuotaExceededException;
+import com.example.memoryassistant.service.AiCapacityException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AiQuotaExceededException.class)
     public ResponseEntity<ApiError> handleQuota(AiQuotaExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(new ApiError(ex.getMessage(), LocalDateTime.now()));
+    }
+
+    @ExceptionHandler(AiCapacityException.class)
+    public ResponseEntity<ApiError> handleCapacity(AiCapacityException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", Long.toString(ex.retryAfterSeconds()))
+            .body(new ApiError(ex.getMessage(), LocalDateTime.now()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

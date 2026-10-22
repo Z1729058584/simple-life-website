@@ -15,6 +15,10 @@ public class AppProperties {
     private String deepseekBaseUrl = "https://api.deepseek.com";
     private String deepseekApiKey = "";
     private String deepseekModel = "deepseek-flash";
+    private int deepseekMaxOutputTokens = 512;
+    private int aiDailyProviderAttempts = 20;
+    private int aiAccountMaxConcurrent = 1;
+    private int aiAccountRequestsPerMinute = 4;
     private List<String> allowedOrigins = List.of("http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:4174");
     private int recentTurnsLimit = 6;
     private int memoryLimit = 5;

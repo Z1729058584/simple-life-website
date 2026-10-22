@@ -58,6 +58,8 @@ public class AssistantService {
         try {
             reply = generateAiReply(message, used, recent, modelId);
             mode = "ai";
+        } catch (AiCapacityException ex) {
+            throw ex;
         } catch (Exception ex) {
             // 即使 DeepSeek 不可用，接口也降级返回，保证功能可用。
             mode = "fallback";

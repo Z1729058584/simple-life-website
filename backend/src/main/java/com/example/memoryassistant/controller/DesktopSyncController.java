@@ -52,6 +52,12 @@ public class DesktopSyncController {
         return homes.read(devices.requireOwner(token));
     }
 
+    @GetMapping("/profile")
+    public ResponseEntity<PetHomeService.Profile> profile(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(homes.profile(devices.requirePairedOwner(token)));
+    }
+
     @PutMapping("/pet-home")
     public PetHomeService.View save(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
                                     @Valid @RequestBody Update request) {
@@ -76,6 +82,12 @@ public class DesktopSyncController {
     public ResponseEntity<Entitlements> entitlements(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .body(new Entitlements(commerce.skinOwned(devices.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE))));
+    }
+
+    @GetMapping("/ai/status")
+    public ResponseEntity<CommerceService.AiStatus> aiStatus(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(commerce.aiStatus(devices.requireOwner(token, PetDeviceService.AI_CHAT_SCOPE)));
     }
 
     @PostMapping("/ai/chat")

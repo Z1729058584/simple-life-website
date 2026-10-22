@@ -26,16 +26,20 @@ public class DeepSeekClient {
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
     private final AppProperties appProperties;
+    private final ProviderAttemptBudget budget;
 
-    public DeepSeekClient(ObjectMapper objectMapper, AppProperties appProperties) {
+    public DeepSeekClient(ObjectMapper objectMapper, AppProperties appProperties, ProviderAttemptBudget budget) {
         this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
         this.objectMapper = objectMapper;
         this.appProperties = appProperties;
+        this.budget = budget;
     }
 
     public boolean isAvailable() {
         return !apiKey().isBlank();
     }
+
+    public boolean hasCapacity() { return budget.hasCapacity(); }
 
     public List<ModelOption> listModels() {
         return MODELS;
@@ -57,6 +61,7 @@ public class DeepSeekClient {
             payload.put("messages", messages);
             payload.put("stream", false);
             payload.put("thinking", Map.of("type", "disabled"));
+            payload.put("max_tokens", Math.max(64, Math.min(1024, appProperties.getDeepseekMaxOutputTokens())));
 
             String body = objectMapper.writeValueAsString(payload);
             HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl() + "/chat/completions"))
@@ -66,9 +71,10 @@ public class DeepSeekClient {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
 
+            budget.acquire();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new RuntimeException("DeepSeek returned HTTP " + response.statusCode() + ": " + clip(response.body()));
+                throw new RuntimeException("DeepSeek returned HTTP " + response.statusCode());
             }
 
             JsonNode root = objectMapper.readTree(response.body());
@@ -77,6 +83,8 @@ public class DeepSeekClient {
                 throw new RuntimeException("DeepSeek returned empty response.");
             }
             return content;
+        } catch (AiCapacityException e) {
+            throw e;
         } catch (IOException e) {
             throw new RuntimeException("Failed to parse DeepSeek response.", e);
         } catch (InterruptedException e) {
@@ -110,10 +118,4 @@ public class DeepSeekClient {
         return "";
     }
 
-    private String clip(String text) {
-        if (text == null || text.isBlank()) {
-            return "";
-        }
-        return text.length() <= 300 ? text : text.substring(0, 300) + "...";
-    }
 }

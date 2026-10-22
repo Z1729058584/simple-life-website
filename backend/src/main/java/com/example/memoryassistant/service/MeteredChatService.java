@@ -7,30 +7,22 @@ import org.springframework.stereotype.Service;
 @Service
 public class MeteredChatService {
     private final AssistantService assistant;
-    private final AiCreditService credits;
+    private final AiRequestCoordinator requests;
     private final DeepSeekClient deepSeek;
+    private final PlatformAiAccess access;
 
-    public MeteredChatService(AssistantService assistant, AiCreditService credits, DeepSeekClient deepSeek) {
+    public MeteredChatService(AssistantService assistant, AiRequestCoordinator requests, DeepSeekClient deepSeek, PlatformAiAccess access) {
         this.assistant = assistant;
-        this.credits = credits;
+        this.requests = requests;
         this.deepSeek = deepSeek;
+        this.access = access;
     }
 
     public ChatResponse chat(String userId, ChatRequest request, String model, String idempotencyKey) {
         if (!deepSeek.isAvailable()) return assistant.chat(userId, request, model);
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            throw new IllegalArgumentException("AI 请求必须提供 Idempotency-Key");
-        }
-        String key = idempotencyKey;
-        AiCreditService.Reservation reservation = credits.reserve(userId, key);
-        if (!reservation.fresh()) return reservation.replay();
-        try {
-            ChatResponse response = assistant.chat(userId, request, model);
-            credits.finish(userId, key, response);
-            return response;
-        } catch (RuntimeException ex) {
-            credits.fail(userId, key);
-            throw ex;
-        }
+        if (!access.allowed(userId)) throw new org.springframework.security.access.AccessDeniedException("平台 AI 暂未向此账号开放");
+        String key = AiCreditService.canonicalRequestId(idempotencyKey);
+        String serverModel = deepSeek.defaultModel();
+        return requests.execute(userId, key, () -> assistant.chat(userId, request, serverModel));
     }
 }

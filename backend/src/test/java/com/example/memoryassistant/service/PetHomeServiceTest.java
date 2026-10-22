@@ -59,4 +59,37 @@ class PetHomeServiceTest {
         assertNull(service.save("owner", null, PetHomeDocument.empty()).lastSyncedAt());
         assertNotNull(service.saveFromDesktop("owner", null, PetHomeDocument.empty()).lastSyncedAt());
     }
+
+    @Test void websiteOwnsNameAndProfileReturnsOnlyNameAndVersion() throws Exception {
+        when(repository.findById("owner")).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var name = "橘".repeat(40);
+        var saved = service.save("owner", null, new PetHomeDocument("  " + name + "  ", "quiet", "sun", false, List.of()));
+        assertEquals(name, saved.home().name());
+        assertEquals("小强", service.profile("owner").name());
+        assertNull(service.profile("owner").version());
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null,
+            new PetHomeDocument("bad\nname", "quiet", "sun", false, List.of())));
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null,
+            new PetHomeDocument("橘".repeat(41), "quiet", "sun", false, List.of())));
+        assertEquals(40, service.save("owner", null,
+            new PetHomeDocument("🐱".repeat(20), "quiet", "sun", false, List.of())).home().name().length());
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null,
+            new PetHomeDocument("🐱".repeat(21), "quiet", "sun", false, List.of())));
+    }
+
+    @Test void desktopCannotRenameEvenWhenCreatingTheFirstHome() throws Exception {
+        when(repository.findById("owner")).thenReturn(Optional.empty());
+        assertThrows(AccessDeniedException.class, () -> service.saveFromDesktop("owner", null,
+            new PetHomeDocument("改名", "", "", false, List.of())));
+        verify(repository, never()).saveAndFlush(any());
+
+        var entity = saved(false);
+        when(repository.findById("owner")).thenReturn(Optional.of(entity));
+        assertEquals("pet", service.profile("owner").name());
+        assertEquals(2L, service.profile("owner").version());
+        assertThrows(AccessDeniedException.class, () -> service.saveFromDesktop("owner", 2L,
+            new PetHomeDocument("another", "", "", false, List.of())));
+        verify(repository, never()).saveAndFlush(any());
+    }
 }

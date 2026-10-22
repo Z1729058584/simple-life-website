@@ -71,6 +71,7 @@ class PetDeviceServiceTest {
         when(repository.findByPairingHash(anyString())).thenReturn(Optional.of(device));
         var token = service.activate(pairing.code(), "game").token();
         when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
+        assertEquals("owner", service.requirePairedOwner(token));
         assertEquals("owner", service.requireOwner(token, PetDeviceService.GAME_SAVE_SCOPE));
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.PET_HOME_SCOPE));
     }

@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.YearMonth;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +29,19 @@ public class AiCreditService {
 
     public record Reservation(boolean fresh, ChatResponse replay) {}
 
+    @Transactional(readOnly = true)
+    public ChatResponse replay(String userId, String requestId) {
+        AiUsageEntity prior = usages.findById(userId + ":" + canonicalRequestId(requestId)).orElse(null);
+        if (prior == null) return null;
+        if (prior.getResponseJson() == null) throw new IllegalArgumentException("该 AI 请求正在处理或已失败，请换一个请求编号");
+        try { return json.readValue(prior.getResponseJson(), ChatResponse.class); }
+        catch (JsonProcessingException ex) { throw new IllegalStateException("已处理的 AI 请求无法读取", ex); }
+    }
+
     @Transactional
     public Reservation reserve(String userId, String requestId) {
-        if (requestId == null || !requestId.matches("[0-9a-fA-F-]{36}")) {
-            throw new IllegalArgumentException("请提供 UUID 格式的 Idempotency-Key");
-        }
-        String id = userId + ":" + requestId.toLowerCase(java.util.Locale.ROOT);
+        String canonicalRequestId = canonicalRequestId(requestId);
+        String id = userId + ":" + canonicalRequestId;
         AiUsageEntity prior = usages.findById(id).orElse(null);
         if (prior != null) {
             if (prior.getResponseJson() != null) {
@@ -57,7 +65,7 @@ public class AiCreditService {
         AiUsageEntity usage = new AiUsageEntity();
         usage.setId(id);
         usage.setUserId(userId);
-        usage.setRequestId(requestId);
+        usage.setRequestId(canonicalRequestId);
         usage.setFreeMonth(month);
         usage.setFreeCredit(free);
         usage.setStatus("RESERVED");
@@ -66,25 +74,47 @@ public class AiCreditService {
         return new Reservation(true, null);
     }
 
+    public static String canonicalRequestId(String requestId) {
+        if (requestId != null) {
+            try {
+                String canonical = UUID.fromString(requestId).toString();
+                if (canonical.equalsIgnoreCase(requestId)) return canonical;
+            } catch (IllegalArgumentException ignored) {
+                // Report the same validation error for malformed and noncanonical UUIDs.
+            }
+        }
+        throw new IllegalArgumentException("请提供 UUID 格式的 Idempotency-Key");
+    }
+
     @Transactional
     public void finish(String userId, String requestId, ChatResponse response) {
         AiUsageEntity usage = usages.findById(userId + ":" + requestId.toLowerCase(java.util.Locale.ROOT))
             .orElseThrow(() -> new IllegalStateException("AI 预留记录不存在"));
         if (!"RESERVED".equals(usage.getStatus())) throw new IllegalStateException("AI 请求已经结算");
-        if ("ai".equals(response.mode())) usage.setStatus("SUCCEEDED");
-        else { refund(usage); usage.setStatus("REFUNDED"); }
-        try { usage.setResponseJson(json.writeValueAsString(response)); }
+        String responseJson;
+        try { responseJson = json.writeValueAsString(response); }
         catch (JsonProcessingException ex) { throw new IllegalStateException("AI 响应无法保存", ex); }
-        usages.saveAndFlush(usage);
+        boolean succeeded = "ai".equals(response.mode());
+        if (usages.settle(usage.getId(), succeeded ? "SUCCEEDED" : "REFUNDED", responseJson) != 1) {
+            throw new IllegalStateException("AI 请求已经结算");
+        }
+        if (!succeeded) refund(usage);
     }
 
     @Transactional
     public void fail(String userId, String requestId) {
         AiUsageEntity usage = usages.findById(userId + ":" + requestId.toLowerCase(java.util.Locale.ROOT)).orElse(null);
         if (usage == null || !"RESERVED".equals(usage.getStatus())) return;
+        if (usages.settle(usage.getId(), "FAILED", null) == 1) refund(usage);
+    }
+
+    @Transactional
+    public boolean expire(String usageId, LocalDateTime cutoff) {
+        AiUsageEntity usage = usages.findById(usageId).orElse(null);
+        if (usage == null || !"RESERVED".equals(usage.getStatus()) || !usage.getCreatedAt().isBefore(cutoff)) return false;
+        if (usages.expire(usageId, cutoff) != 1) return false;
         refund(usage);
-        usage.setStatus("FAILED");
-        usages.saveAndFlush(usage);
+        return true;
     }
 
     private void refund(AiUsageEntity usage) {

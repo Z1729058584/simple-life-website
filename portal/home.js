@@ -34,6 +34,9 @@ async function api(path, options = {}) {
   return data;
 }
 function el(tag, text) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; }
+const nameHelp = el('p', '宠物名字只能在网站修改；保存后，已连接的新版桌宠联网时会刷新。');
+nameHelp.className = 'muted';
+document.querySelector('#profile-form label').after(nameHelp);
 function photo(key, alt) { const img = el('img'); img.src = `/assets/story-${key}.png`; img.alt = alt; img.loading = 'lazy'; return img; }
 function render() {
   const h = current.home;
@@ -55,10 +58,10 @@ function render() {
   }
   if (!$('photos').children.length) $('photos').append(el('p','还没有保存照片。'));
 }
-async function save(home){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice('已保存');}
+async function save(home, message='已保存'){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice(message);}
 async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);}}
 $('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
-$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(()=>save({...current.home,name:f.get('name'),personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')}));};
+$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')},renamed?'已保存；桌宠联网后会刷新名字':'已保存'));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});

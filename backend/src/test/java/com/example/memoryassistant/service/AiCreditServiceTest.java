@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class AiCreditServiceTest {
@@ -31,6 +31,11 @@ class AiCreditServiceTest {
         when(usages.findById(any())).thenAnswer(call -> Optional.ofNullable(usageRows.get(call.getArgument(0))));
         when(usages.saveAndFlush(any())).thenAnswer(call -> {
             AiUsageEntity row = call.getArgument(0); usageRows.put(row.getId(), row); return row;
+        });
+        when(usages.settle(anyString(), anyString(), nullable(String.class))).thenAnswer(call -> {
+            AiUsageEntity row = usageRows.get(call.getArgument(0));
+            if (row == null || !"RESERVED".equals(row.getStatus())) return 0;
+            row.setStatus(call.getArgument(1)); row.setResponseJson(call.getArgument(2)); return 1;
         });
         credits = new AiCreditService(wallets, usages, new ObjectMapper());
     }
@@ -68,5 +73,15 @@ class AiCreditServiceTest {
         assertEquals(1, walletRows.get("owner").getFreeUsed());
         assertEquals(reply, credits.reserve("owner", request).replay());
         assertEquals(1, walletRows.get("owner").getFreeUsed());
+    }
+
+    @Test void newBeijingMonthResetsFreeCallsWithoutRemovingPaidCredits() {
+        AiCreditWalletEntity wallet = CommerceService.newWallet("owner");
+        wallet.setFreeMonth("2000-01"); wallet.setFreeUsed(2); wallet.setPaidCredits(100);
+        walletRows.put("owner", wallet);
+        credits.reserve("owner", UUID.randomUUID().toString());
+        assertEquals(1, wallet.getFreeUsed());
+        assertEquals(100, wallet.getPaidCredits());
+        assertThrows(IllegalArgumentException.class, () -> credits.reserve("owner", "-".repeat(36)));
     }
 }

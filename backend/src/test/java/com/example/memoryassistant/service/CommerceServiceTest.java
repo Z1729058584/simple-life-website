@@ -35,6 +35,7 @@ class CommerceServiceTest {
     private DeepSeekClient deepSeek;
     private PetClaimService claims;
     private UserRepository users;
+    private PlatformAiAccess aiAccess;
     private KeyPair keys;
     private AlipayGateway gateway;
     private CommerceService commerce;
@@ -44,8 +45,11 @@ class CommerceServiceTest {
         skins = mock(SkinEntitlementRepository.class);
         wallets = mock(AiCreditWalletRepository.class);
         deepSeek = mock(DeepSeekClient.class);
+        when(deepSeek.hasCapacity()).thenReturn(true);
         claims = mock(PetClaimService.class);
         users = mock(UserRepository.class);
+        aiAccess = mock(PlatformAiAccess.class);
+        when(aiAccess.allowed(anyString())).thenReturn(true);
         when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(true, "now"));
         keys = KeyPairGenerator.getInstance("RSA").generateKeyPair();
         gateway = new AlipayGateway(new ObjectMapper(), "test-app",
@@ -53,7 +57,7 @@ class CommerceServiceTest {
             Base64.getEncoder().encodeToString(keys.getPublic().getEncoded()), "2088000000000000",
             "https://simplelifesimplelove.net.cn/api/commerce/alipay/notify",
             "https://simplelifesimplelove.net.cn/home.html", "https://openapi.alipaydev.com/gateway.do", true);
-        commerce = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, "*");
+        commerce = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, aiAccess, "*");
     }
 
     @Test void catalogAndCheckoutUseFixedPrices() {
@@ -65,6 +69,25 @@ class CommerceServiceTest {
         assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", "unknown"));
         when(skins.existsById("owner")).thenReturn(true);
         assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.SKIN));
+    }
+
+    @Test void aiTopUpRequiresConfiguredPlatformAiOnTheServer() {
+        assertFalse(commerce.aiStatus("owner").available());
+        assertEquals(2, commerce.aiStatus("owner").freeRemaining());
+        assertFalse(commerce.aiStatus("owner").paymentAvailable());
+        assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.AI_100));
+        verify(orders, never()).saveAndFlush(any());
+
+        when(deepSeek.isAvailable()).thenReturn(true);
+        assertTrue(commerce.aiStatus("owner").paymentAvailable());
+        when(orders.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        assertTrue(commerce.createOrder("owner", CommerceService.AI_100).paymentUrl()
+            .contains("openapi.alipaydev.com"));
+        verify(orders).saveAndFlush(argThat(order -> order.getProductId().equals(CommerceService.AI_100)
+            && order.getAmountCents() == 1000));
+        when(deepSeek.hasCapacity()).thenReturn(false);
+        assertFalse(commerce.aiStatus("owner").available());
+        assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.AI_100));
     }
 
     @Test void checkoutSignatureMatchesGatewayRequestParameters() throws Exception {
@@ -87,7 +110,7 @@ class CommerceServiceTest {
     }
 
     @Test void realCheckoutCanBeLimitedToOneAccount() {
-        CommerceService closed = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, "");
+        CommerceService closed = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims, users, aiAccess, "");
         assertFalse(closed.status("owner").paymentAvailable());
         assertThrows(IllegalArgumentException.class, () -> closed.createOrder("owner", CommerceService.SKIN));
 
@@ -95,7 +118,7 @@ class CommerceServiceTest {
         owner.setEmail("test@example.com");
         when(users.findById("owner")).thenReturn(Optional.of(owner));
         CommerceService scoped = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims,
-            users, "TEST@example.com");
+            users, aiAccess, "TEST@example.com");
         assertTrue(scoped.status("owner").paymentAvailable());
         assertFalse(scoped.status("another-user").paymentAvailable());
         assertThrows(IllegalArgumentException.class,

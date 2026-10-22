@@ -5,7 +5,7 @@ import jakarta.validation.constraints.*;
 import java.util.List;
 
 public record PetHomeDocument(
-    @NotBlank @Size(max = 40) String name,
+    @NotBlank String name,
     @NotNull @Size(max = 120) String personality,
     @NotNull @Size(max = 200) String likes,
     boolean published,
