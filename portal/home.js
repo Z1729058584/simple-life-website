@@ -5,6 +5,7 @@ if (returnTo) document.querySelector('a[href="/register.html"]').href = '/regist
 let token = sessionStorage.getItem('pet-home-token') || '';
 let current;
 let claimedPet = false;
+const advancedSyncEnabled = false;
 let noticeTimer;
 const notice = (message) => {
   clearTimeout(noticeTimer);
@@ -34,7 +35,7 @@ async function api(path, options = {}) {
   return data;
 }
 function el(tag, text) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; }
-const nameHelp = el('p', '宠物名字只能在网站修改；保存后，已连接的新版桌宠联网时会刷新。');
+const nameHelp = el('p', '宠物名字在这里修改并保存。');
 nameHelp.className = 'muted';
 document.querySelector('#profile-form label').after(nameHelp);
 function photo(key, alt) { const img = el('img'); img.src = `/assets/story-${key}.png`; img.alt = alt; img.loading = 'lazy'; return img; }
@@ -43,6 +44,7 @@ function render() {
   $('auth').hidden = true; $('house').hidden = false; $('logout').hidden = !!publicId;
   $('home-name').textContent = `${h.name}的小家`;
   $('sync').textContent = current.lastSyncedAt ? `最后同步：${current.lastSyncedAt}` : '桌面状态：尚未同步';
+  $('sync').hidden = !advancedSyncEnabled;
   document.querySelectorAll('.owner').forEach(n => n.hidden = !!publicId);
   $('owner-actions').hidden = !!publicId;
   const f = $('profile-form'); ['name','personality','likes'].forEach(k => f.elements[k].value = h[k]); f.elements.published.checked = h.published;
@@ -61,7 +63,7 @@ function render() {
 async function save(home, message='已保存'){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice(message);}
 async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);}}
 $('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
-$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')},renamed?'已保存；桌宠联网后会刷新名字':'已保存'));};
+$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')},renamed?'名字已保存':'已保存'));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});
@@ -90,7 +92,7 @@ accountSection.append(pairOutput);
 accountSection.append(el('h3', '已连接设备'));
 const deviceList = el('div'); deviceList.id = 'device-list'; accountSection.append(deviceList);
 accountSection.append(el('p', '网站已支持 HTTPS 连接；桌宠客户端新版接入账号配对后，才可同步小家与游戏进度。'));
-$('house').append(accountSection);
+if (advancedSyncEnabled) $('house').append(accountSection);
 
 function renderDevices(devices) {
   deviceList.replaceChildren();
@@ -114,12 +116,13 @@ function renderClaimStatus() {
   accountStatus.replaceChildren();
   if (claimedPet) accountStatus.textContent = '经典小强已领取。可以选择要同步的数据并生成配对码。';
   else { accountStatus.append(el('span', '尚未领取宠物。'), el('a', '前往领取')); accountStatus.querySelector('a').href = '/claim.html'; }
-  pairButton.disabled = !claimedPet;
+  pairButton.disabled = !advancedSyncEnabled || !claimedPet;
 }
 async function loadConnection() {
   const claim = await api('/api/pets/claim');
   claimedPet = claim.claimed;
   renderClaimStatus();
+  if (!advancedSyncEnabled) return;
   const [progress, devices] = await Promise.all([
     api('/api/game-save'), api('/api/pets/devices')
   ]);
@@ -128,14 +131,17 @@ async function loadConnection() {
     : '云端还没有《秘密生活》存档；首次同步前请保留本地存档。';
   renderDevices(devices);
 }
-pairButton.onclick = () => mutate(async () => {
-  const scopes = [...scopeChoices.querySelectorAll('input:checked')].map(input => input.value);
-  if (!scopes.length) throw new Error('请先选择至少一项要同步的数据');
-  const pairing = await api('/api/pets/device-pairing', { method: 'POST', body: JSON.stringify({ scopes }) });
-  pairOutput.querySelector('code').textContent = pairing.code;
-  pairOutput.hidden = false;
-  notice('配对码已生成，仅在当前页面显示');
-});
+pairButton.onclick = () => {
+  if (!advancedSyncEnabled) return;
+  return mutate(async () => {
+    const scopes = [...scopeChoices.querySelectorAll('input:checked')].map(input => input.value);
+    if (!scopes.length) throw new Error('请先选择至少一项要同步的数据');
+    const pairing = await api('/api/pets/device-pairing', { method: 'POST', body: JSON.stringify({ scopes }) });
+    pairOutput.querySelector('code').textContent = pairing.code;
+    pairOutput.hidden = false;
+    notice('配对码已生成，仅在当前页面显示');
+  });
+};
 async function loadCommerce() {
   const commerce = await api('/api/commerce');
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
