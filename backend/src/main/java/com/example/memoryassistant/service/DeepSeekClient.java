@@ -50,6 +50,60 @@ public class DeepSeekClient {
         return configured == null || configured.isBlank() ? "deepseek-flash" : configured.trim();
     }
 
+    public record SearchResult(String title, String url, String summary, String date) {}
+
+    public List<SearchResult> search(String query) {
+        if (apiKey().isBlank()) throw new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数");
+        String trimmed = query == null ? "" : query.trim();
+        if (trimmed.isEmpty()) throw new IllegalArgumentException("搜索内容不能为空");
+        String boundedQuery = trimmed.codePoints().limit(128)
+            .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+        try {
+            String body = objectMapper.writeValueAsString(Map.of(
+                "query", boundedQuery, "count", 3, "need_content", false));
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl() + "/v1/tools/search"))
+                .timeout(Duration.ofSeconds(20))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + apiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+            budget.acquire();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) throw new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数");
+            JsonNode results = objectMapper.readTree(response.body()).path("results");
+            if (!results.isArray()) throw new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数");
+            List<SearchResult> sources = new java.util.ArrayList<>();
+            for (JsonNode result : results) {
+                if (sources.size() == 3) break;
+                String url = result.path("url").asText("");
+                if (url.length() > 2048) continue;
+                try {
+                    URI uri = URI.create(url);
+                    if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                        || uri.getUserInfo() != null) continue;
+                } catch (IllegalArgumentException invalidUrl) { continue; }
+                String summary = firstNotBlank(result.path("summary").asText(""), result.path("snippet").asText(""));
+                if (summary.isBlank()) continue;
+                sources.add(new SearchResult(limit(result.path("title").asText(""), 120), url,
+                    limit(summary, 600),
+                    limit(result.path("date").asText(""), 32)));
+            }
+            if (sources.isEmpty()) throw new AiSearchNoResultsException("没有找到可核实的实时来源，本次不扣次数");
+            return List.copyOf(sources);
+        } catch (AiCapacityException | AiProviderUnavailableException | AiSearchNoResultsException ex) {
+            throw ex;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AiProviderUnavailableException("联网搜索已中断，本次不扣次数");
+        } catch (Exception ex) {
+            throw new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数");
+        }
+    }
+
+    private static String limit(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
     public String chat(String model, List<Map<String, String>> messages) {
         if (apiKey().isBlank()) {
             throw new RuntimeException("DeepSeek API key is not configured. Set DEEPSEEK_API_KEY before starting the backend.");

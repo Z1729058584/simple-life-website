@@ -15,7 +15,8 @@ class PetDeviceServiceTest {
     private final PetDeviceRepository repository = mock(PetDeviceRepository.class);
     private final PetClaimService claims = mock(PetClaimService.class);
     private final AuthService auth = mock(AuthService.class);
-    private final PetDeviceService service = new PetDeviceService(repository, claims, auth);
+    private final PlatformAiAccess aiAccess = mock(PlatformAiAccess.class);
+    private final PetDeviceService service = new PetDeviceService(repository, claims, auth, aiAccess);
 
     @Test void pairingRequiresClaimAndStoresOnlyHash() {
         when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(false, null));

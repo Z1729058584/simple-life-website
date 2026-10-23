@@ -52,7 +52,22 @@ public class AlipayGateway {
     }
 
     public boolean ready() {
-        if (!commerceEnabled || appId.isBlank() || privateKey.isBlank() || publicKey.isBlank() || sellerId.isBlank()) return false;
+        return commerceEnabled && checkoutReady();
+    }
+
+    private boolean verificationReady() {
+        if (appId.isBlank() || publicKey.isBlank() || sellerId.isBlank()) return false;
+        try {
+            KeyFactory.getInstance("RSA").generatePublic(
+                new X509EncodedKeySpec(Base64.getDecoder().decode(clean(publicKey))));
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private boolean checkoutReady() {
+        if (!verificationReady() || privateKey.isBlank()) return false;
         if (!notifyUrl.startsWith("https://") || !returnUrl.startsWith("https://")) return false;
         try {
             URI gateway = URI.create(gatewayUrl);
@@ -60,7 +75,6 @@ public class AlipayGateway {
                 || !("openapi.alipay.com".equals(gateway.getHost()) || "openapi.alipaydev.com".equals(gateway.getHost()))) return false;
             KeyFactory rsa = KeyFactory.getInstance("RSA");
             rsa.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(clean(privateKey))));
-            rsa.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(clean(publicKey))));
             return true;
         } catch (Exception ex) {
             return false;
@@ -100,7 +114,8 @@ public class AlipayGateway {
     }
 
     public boolean verify(Map<String, String> notification) {
-        if (!ready() || !"RSA2".equals(notification.get("sign_type"))) return false;
+        // An already-created order must still settle after new checkout is disabled.
+        if (!verificationReady() || !"RSA2".equals(notification.get("sign_type"))) return false;
         String encoded = notification.get("sign");
         if (encoded == null || encoded.isBlank()) return false;
         try {

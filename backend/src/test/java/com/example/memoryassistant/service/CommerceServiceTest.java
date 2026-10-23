@@ -87,7 +87,31 @@ class CommerceServiceTest {
             && order.getAmountCents() == 1000));
         when(deepSeek.hasCapacity()).thenReturn(false);
         assertFalse(commerce.aiStatus("owner").available());
-        assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.AI_100));
+        assertTrue(commerce.aiStatus("owner").paymentAvailable());
+        assertNotNull(commerce.createOrder("owner", CommerceService.AI_100).paymentUrl());
+    }
+
+    @Test void aiTopUpCanCreateAnotherOrderAfterEarlierPurchase() {
+        when(deepSeek.isAvailable()).thenReturn(true);
+        when(orders.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        AiCreditWalletEntity wallet = CommerceService.newWallet("owner");
+        wallet.setPaidCredits(99);
+        when(wallets.findById("owner")).thenReturn(Optional.of(wallet));
+
+        var first = commerce.createOrder("owner", CommerceService.AI_100);
+        var second = commerce.createOrder("owner", CommerceService.AI_100);
+        assertNotEquals(first.orderId(), second.orderId());
+        verify(orders, times(2)).saveAndFlush(argThat(order ->
+            order.getProductId().equals(CommerceService.AI_100) && order.getAmountCents() == 1000));
+    }
+
+    @Test void aiCheckoutDoesNotAppearForAccountsWithoutAiAccess() {
+        when(deepSeek.isAvailable()).thenReturn(true);
+        when(aiAccess.allowed("owner")).thenReturn(false);
+        assertTrue(commerce.status("owner").paymentAvailable());
+        assertFalse(commerce.status("owner").aiPaymentAvailable());
+        assertThrows(IllegalArgumentException.class,
+            () -> commerce.createOrder("owner", CommerceService.AI_100));
     }
 
     @Test void checkoutSignatureMatchesGatewayRequestParameters() throws Exception {
@@ -176,6 +200,27 @@ class CommerceServiceTest {
         assertEquals(100, saved.getValue().getPaidCredits());
         assertTrue(commerce.acceptNotification(notice));
         verify(wallets, times(1)).saveAndFlush(any());
+    }
+
+    @Test void paidOrderCanSettleAfterNewCheckoutIsClosed() throws Exception {
+        CommerceOrderEntity order = new CommerceOrderEntity();
+        order.setId("order-one"); order.setUserId("owner"); order.setProductId(CommerceService.AI_100);
+        order.setAmountCents(1000); order.setStatus("PENDING");
+        when(orders.findById("order-one")).thenReturn(Optional.of(order));
+        when(wallets.findById("owner")).thenReturn(Optional.empty());
+        AlipayGateway closedGateway = new AlipayGateway(new ObjectMapper(), "test-app",
+            "",
+            Base64.getEncoder().encodeToString(keys.getPublic().getEncoded()), "2088000000000000",
+            "", "", "not-a-payment-gateway", false);
+        CommerceService closedCommerce = new CommerceService(orders, skins, wallets, closedGateway,
+            deepSeek, claims, users, aiAccess, "*");
+
+        assertFalse(closedGateway.ready());
+        assertThrows(IllegalArgumentException.class,
+            () -> closedCommerce.createOrder("owner", CommerceService.AI_100));
+        assertTrue(closedCommerce.acceptNotification(notification("10.00")));
+        assertEquals("PAID", order.getStatus());
+        verify(wallets).saveAndFlush(argThat(wallet -> wallet.getPaidCredits() == 100));
     }
 
     private Map<String, String> notification(String amount) throws Exception {

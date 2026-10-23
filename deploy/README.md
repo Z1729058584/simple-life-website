@@ -1,6 +1,6 @@
 # Alibaba Cloud deployment and public-launch preparation
 
-Domain: `simplelifesimplelove.net.cn`. The user confirmed ICP approval on 2026-10-20 and supplied `浙ICP备2026087238号-1`; the number is displayed in the site footer with a link to the MIIT filing system. On 2026-10-21, the public HTTPS site accepted a new registration and free pet claim. The public desktop download remains v2.12.15; the real-payment button is disabled. Recheck the edge, server environment and release state before any payment launch.
+Domain: `simplelifesimplelove.net.cn`. The user confirmed ICP approval on 2026-10-20 and supplied `浙ICP备2026087238号-1`; the number is displayed in the site footer with a link to the MIIT filing system. On 2026-10-21, the public HTTPS site accepted a new registration and free pet claim. The public desktop download remains v2.12.15. Real payment is currently enabled only for the approved test account `z1729058584@gmail.com`; other accounts remain blocked by the server allowlist. Recheck the edge, server environment and release state before expanding payment access or publishing a desktop installer.
 
 Pet home entry: `/home.html`. Desktop integration contract: `PET-HOME-CONTRACT.md`. Commerce code is staged but disabled by default; do not set `APP_COMMERCE_ENABLED=true` until the payment, HTTPS and desktop-entitlement launch checklist is complete.
 

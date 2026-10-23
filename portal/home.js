@@ -40,8 +40,7 @@ const nameHelp = el('p', '宠物名字在这里修改并保存。');
 nameHelp.className = 'muted';
 document.querySelector('#profile-form label').after(nameHelp);
 const aiCard = $('buy-ai').parentElement;
-aiCard.id = 'ai-service';
-const aiHelp = el('p', '在桌宠中选择“开启平台 AI”，确认发送文字后使用。这里只查看余额和加购；仅成功回复计次，失败会退还。');
+const aiHelp = el('p', '在支持平台 AI 的新版桌宠登录同一网站账号后即可使用文字聊天；仅成功回复计次，失败会退还。次数可以在这里反复加购。');
 aiHelp.className = 'muted';
 const refreshAi = el('button', '刷新余额'); refreshAi.type = 'button'; refreshAi.className = 'secondary';
 refreshAi.onclick = () => mutate(() => loadCommerce());
@@ -159,12 +158,17 @@ function renderCommerce(commerce) {
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
   $('buy-skin').parentElement.querySelector('.item-index').textContent = commerce.skinOwned
     ? '02 / OWNED' : commerce.paymentAvailable ? '02 / AVAILABLE' : '02 / COMING SOON';
-  $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 服务暂不可用'}`;
+  $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 当前不可用，已购次数保留'}`;
   $('buy-skin').disabled = claimedPet && (!commerce.paymentAvailable || commerce.skinOwned);
   $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
-  $('buy-ai').disabled = !commerce.paymentAvailable || !commerce.aiAvailable;
-  $('buy-ai').textContent = !commerce.aiAvailable ? '平台 AI 暂不可用' : commerce.paymentAvailable ? '支付宝 ¥10 加购 100 次' : '暂未开放购买';
-  $('buy-ai').parentElement.querySelector('.item-index').textContent = commerce.aiAvailable ? '03 / AVAILABLE' : '03 / UNAVAILABLE';
+  $('buy-ai').disabled = !commerce.aiPaymentAvailable;
+  $('buy-ai').textContent = commerce.aiPaymentAvailable
+    ? commerce.aiAvailable
+      ? commerce.orders.some(order => order.productId === 'ai-100' && order.status === 'PAID')
+        ? '支付宝 ¥10 再加购 100 次' : '支付宝 ¥10 加购 100 次'
+      : '支付宝 ¥10 加购 100 次（次数保留，服务恢复后使用）'
+    : '暂未开放购买';
+  $('buy-ai').parentElement.querySelector('.item-index').textContent = commerce.aiPaymentAvailable ? '03 / AVAILABLE' : '03 / UNAVAILABLE';
 }
 async function claimPet() {
   if (claimedPet) { location.assign('/claim.html'); return; }

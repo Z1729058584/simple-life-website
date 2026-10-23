@@ -27,12 +27,15 @@ public class PetDeviceService {
     private final PetDeviceRepository devices;
     private final PetClaimService claims;
     private final AuthService auth;
+    private final PlatformAiAccess aiAccess;
     private final SecureRandom random = new SecureRandom();
 
-    public PetDeviceService(PetDeviceRepository devices, PetClaimService claims, AuthService auth) {
+    public PetDeviceService(PetDeviceRepository devices, PetClaimService claims, AuthService auth,
+        PlatformAiAccess aiAccess) {
         this.devices = devices;
         this.claims = claims;
         this.auth = auth;
+        this.aiAccess = aiAccess;
     }
 
     public record Pairing(String code, String expiresAt) {}
@@ -96,7 +99,34 @@ public class PetDeviceService {
     public void authorizeAi(String token, String password) {
         PetDeviceEntity device = requirePairedDevice(token);
         auth.verifyCurrentPassword(device.getUserId(), password);
+        grantAiScope(token, device);
+    }
+
+    @Transactional
+    public void activateAi(String token, boolean consent) {
+        if (!consent) throw new IllegalArgumentException("请先确认发送当前文字给平台 AI");
+        PetDeviceEntity device = requirePairedDevice(token);
+        if (!scopesOf(device).contains(ENTITLEMENTS_SCOPE)) {
+            throw new AccessDeniedException("请先登录网站账号");
+        }
+        if (!aiAccess.allowed(device.getUserId())) {
+            throw new AccessDeniedException("平台 AI 暂未向此账号开放");
+        }
+        grantAiScope(token, device);
+    }
+
+    public String requireAiStatusOwner(String token) {
+        PetDeviceEntity device = requirePairedDevice(token);
+        List<String> scopes = scopesOf(device);
+        if (!scopes.contains(ENTITLEMENTS_SCOPE) && !scopes.contains(AI_CHAT_SCOPE)) {
+            throw new AccessDeniedException("桌宠设备未获得账号权益查询权限");
+        }
+        return device.getUserId();
+    }
+
+    private void grantAiScope(String token, PetDeviceEntity device) {
         var scopes = new java.util.TreeSet<>(scopesOf(device));
+        if (scopes.contains(AI_CHAT_SCOPE)) return;
         scopes.add(AI_CHAT_SCOPE);
         if (devices.authorizeAi(device.getId(), device.getVersion(), String.join(",", scopes)) != 1) {
             PetDeviceEntity current = requirePairedDevice(token);

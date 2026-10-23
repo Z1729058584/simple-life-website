@@ -5,6 +5,7 @@ import com.example.memoryassistant.config.AppProperties;
 import com.example.memoryassistant.repository.AiProviderBudgetRepository;
 import com.example.memoryassistant.service.ProviderAttemptBudget;
 import com.example.memoryassistant.service.AiCapacityException;
+import com.example.memoryassistant.service.AiProviderUnavailableException;
 import com.example.memoryassistant.service.MemoryService;
 import com.example.memoryassistant.service.MemoryExtractor;
 import com.sun.net.httpserver.HttpServer;
@@ -153,7 +154,7 @@ class DesktopAiHttpTest {
     @Test void explicitPasswordAuthorizationOnlyAddsAiToTheCurrentDevice() throws Exception {
         Account owner = register(); Device basic = pair(owner, "entitlements");
         Account other = register();
-        assertEquals(403, request("GET", "/api/desktop/ai/status", null, basic, null, null).statusCode());
+        assertEquals(200, request("GET", "/api/desktop/ai/status", null, basic, null, null).statusCode());
         HttpResponse<String> wrong = request("POST", "/api/desktop/ai/authorize", null, basic,
             Map.of("password", "wrong-password"), null);
         assertEquals(401, wrong.statusCode()); assertFalse(wrong.body().contains("wrong-password"));
@@ -189,6 +190,35 @@ class DesktopAiHttpTest {
         body(request("POST", "/api/desktop/ai/authorize", null, legacy, Map.of("password", other.password()), null));
         assertEquals("ai-chat,game-save", devices.findById(legacy.id()).orElseThrow().getScopes());
         assertEquals(403, request("GET", "/api/desktop/entitlements", null, legacy, null, null).statusCode());
+    }
+
+    @Test void explicitSendConsentActivatesAiOnTheExistingAccountDeviceWithoutAnotherPassword() throws Exception {
+        Account owner = register(); Device basic = pair(owner, "entitlements");
+        assertEquals(200, request("GET", "/api/desktop/ai/status", null, basic, null, null).statusCode());
+        assertEquals(403, chat(basic, "hello", UUID.randomUUID().toString()).statusCode());
+        assertEquals(400, request("POST", "/api/desktop/ai/activate", null, basic,
+            Map.of("consent", false), null).statusCode());
+        assertEquals(400, request("POST", "/api/desktop/ai/activate", null, basic,
+            Map.of(), null).statusCode());
+        assertEquals("entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+
+        var activated = request("POST", "/api/desktop/ai/activate", null, basic,
+            Map.of("consent", true), null);
+        assertTrue(body(activated).get("authorized").asBoolean());
+        assertTrue(activated.headers().firstValue("cache-control").orElse("").contains("no-store"));
+        assertEquals("ai-chat,entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+        assertEquals(200, request("POST", "/api/desktop/ai/activate", null, basic,
+            Map.of("consent", true), null).statusCode());
+        assertEquals(200, chat(basic, "hello", UUID.randomUUID().toString()).statusCode());
+
+        Device unrelated = pair(owner, "game-save");
+        assertEquals(403, request("GET", "/api/desktop/ai/status", null, unrelated, null, null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/activate", null, unrelated,
+            Map.of("consent", true), null).statusCode());
+        assertEquals("game-save", devices.findById(unrelated.id()).orElseThrow().getScopes());
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + basic.id(), owner, null, null, null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/activate", null, basic,
+            Map.of("consent", true), null).statusCode());
     }
 
     @Test void authorizationRejectsRevokedUnpairedUnclaimedAndUnknownDevicesWithoutChangingBindings() throws Exception {
@@ -306,6 +336,18 @@ class DesktopAiHttpTest {
         body(chat(device, "hello", first));
     }
 
+    @Test void failedLiveSearchReturnsServiceErrorAndRefundsTheReservedCredit() throws Exception {
+        Account account = register(); Device device = pair(account, "ai-chat");
+        when(assistant.chat(eq(account.id()), argThat(r -> r != null && r.isWebSearch()), anyString()))
+            .thenThrow(new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数"));
+        String requestId = UUID.randomUUID().toString();
+        var response = request("POST", "/api/chat", account, null,
+            Map.of("message", "今日天气", "webSearch", true), requestId);
+        assertEquals(503, response.statusCode());
+        assertEquals(2, status(device).get("freeRemaining").asInt());
+        assertEquals("FAILED", usages.findById(account.id() + ":" + requestId).orElseThrow().getStatus());
+    }
+
     @Test void exhaustedProviderBudgetRefundsTheUserAndReplayConsumesNoNewBudget() throws Exception {
         properties.setAiDailyProviderAttempts(1);
         when(assistant.chat(anyString(), argThat(r -> r != null && r.getMessage().equals("budget")), anyString()))
@@ -318,7 +360,9 @@ class DesktopAiHttpTest {
         assertEquals(1, providerAttempts());
         assertEquals(1, status(device).get("freeRemaining").asInt());
         assertFalse(status(device).get("available").asBoolean());
-        assertEquals(400, request("POST", "/api/commerce/orders", account, null, Map.of("productId", "ai-100"), null).statusCode());
+        assertEquals(200, request("POST", "/api/commerce/orders", account, null,
+            Map.of("productId", "ai-100"), null).statusCode());
+        assertFalse(status(device).get("available").asBoolean());
     }
 
     @Test void failedProviderAttemptsRemainCountedAcrossAServiceRestart() throws Exception {

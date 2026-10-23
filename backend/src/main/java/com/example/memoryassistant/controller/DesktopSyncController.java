@@ -44,12 +44,21 @@ public class DesktopSyncController {
         @Override public String toString() { return "AiAuthorization[password=REDACTED]"; }
     }
     public record Authorized(boolean authorized) {}
+    public record AiActivation(@NotNull Boolean consent) {}
 
     @PostMapping("/ai/authorize")
     public ResponseEntity<Authorized> authorizeAi(
         @RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
         @Valid @RequestBody AiAuthorization request) {
         devices.authorizeAi(token, request.password());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Authorized(true));
+    }
+
+    @PostMapping("/ai/activate")
+    public ResponseEntity<Authorized> activateAi(
+        @RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
+        @Valid @RequestBody AiActivation request) {
+        devices.activateAi(token, Boolean.TRUE.equals(request.consent()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Authorized(true));
     }
 
@@ -99,7 +108,7 @@ public class DesktopSyncController {
     @GetMapping("/ai/status")
     public ResponseEntity<CommerceService.AiStatus> aiStatus(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(commerce.aiStatus(devices.requireOwner(token, PetDeviceService.AI_CHAT_SCOPE)));
+            .body(commerce.aiStatus(devices.requireAiStatusOwner(token)));
     }
 
     @PostMapping("/ai/chat")

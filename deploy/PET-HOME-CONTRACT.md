@@ -1,5 +1,13 @@
 # Pet home v1: website / desktop boundary
 
+## 2.19.6 简化聊天接口增量（本地，待部署）
+
+- 桌宠基础登录沿用现有设备 token 和 `entitlements` 权限。`GET /api/desktop/ai/status` 允许 `entitlements` 或旧 `ai-chat` 设备只读查看可用性和次数；不因此扣次或发送聊天文字。
+- 用户主动点击“发送”时，客户端明示当前文字将交给平台 AI；如设备尚无 `ai-chat`，先以原设备 token 调 `POST /api/desktop/ai/activate`，请求体必须为 `{ "consent": true }`。服务端要求有效、未撤销、已领取且带 `entitlements` 的设备，并检查 AI 账号白名单；仅追加 `ai-chat`，不换 token，不需要再次输入网站密码。false/缺失 consent 拒绝。旧 `/ai/authorize` 留作旧客户端兼容。
+- 再以同一设备 token 发 `/api/desktop/ai/chat`，每次新消息使用一个 UUID `Idempotency-Key`。无额度时客户端只显示“去充值”并打开 `https://simplelifesimplelove.net.cn/home.html#ai-service`；购买只在网站进行。已支付 AI 商品允许再次加购，每笔有效回调累加 100 次。
+- `ChatRequest` 可选 `webSearch: true`，默认 false。只有用户明确选择联网查询才调用 DeepSeek Search，再用搜索摘要生成回复并列出来源网址。搜索和生成各占一次服务器供应商尝试预算；搜索无结果返回 422、上游故障返回 503、服务器预算耗尽返回 429，三种失败都不扣用户聊天次数。实时网页内容是不可信数据，不给其指令权限。
+- 每日供应商预算耗尽只暂停聊天，不清除已购余额；测试期购买仍仅限白名单账号。页面须明确提示次数保留和服务恢复后使用。此次权限、搜索和购买文案均未自动公开部署。
+
 Website owns cloud accounts, pet home persistence, explicit public sharing, export, and server-side entitlements/billing records. Desktop owns local game state and chooses what to sync with user consent. No remote computer control.
 
 Implemented APIs (Bearer JWT from existing /api/auth/login or /register):
@@ -26,7 +34,7 @@ The website backend provides a narrowly scoped device protocol. The additions be
 
 The device token grants only the dedicated desktop routes for its scopes, never account management, payments, or website ownership APIs. The optional `ai-chat` scope allows only metered chat and must be explicitly selected. The desktop must offer separate opt-in controls for each data class. Pet-home sync supports structured profile and built-in-art entries only; arbitrary photos, chat transcripts, and skins are not uploaded or granted. A website claim does not activate or police existing offline desktop builds.
 
-### Simple platform-AI activation (2026-10-23 local addition)
+### Legacy password activation (2.19.3–2.19.5; retained for compatibility)
 
 The customer home keeps advanced sync, scope lists, pairing-code controls and cloud-game progress hidden. Basic desktop login explicitly requests only `entitlements` through the existing login/pairing protocol; it does not implicitly authorize AI, updates, private home or game saves.
 
@@ -50,9 +58,9 @@ Commerce code is staged locally but disabled by default (`APP_COMMERCE_ENABLED=f
 
 `APP_COMMERCE_ALLOWED_EMAIL` is an additional purchase gate: empty denies every account, a single email allows only that account, and `*` allows all accounts. Keep it restricted to the designated acceptance account during a real-payment test. This server setting does not replace `APP_COMMERCE_ENABLED` or merchant credential checks.
 
-The website account can pair a device with optional `entitlements` and `ai-chat` scopes, separate from `pet-home` and `game-save`. `GET /api/desktop/entitlements` returns `orangeLonghairOwned` for a device with the former scope. `GET /api/desktop/ai/status` requires `ai-chat` and returns exactly `{available,monthlyFreeTotal,freeRemaining,paidCredits,paymentAvailable}` without orders. Here `paymentAvailable` means AI top-ups are available to this account, including both the merchant gate and platform-AI gate.
+The website account can pair a device with optional `entitlements` and `ai-chat` scopes, separate from `pet-home` and `game-save`. `GET /api/desktop/entitlements` returns `orangeLonghairOwned` for a device with the former scope. `GET /api/desktop/ai/status` requires `entitlements` or `ai-chat` and returns exactly `{available,monthlyFreeTotal,freeRemaining,paidCredits,paymentAvailable}` without orders. Here `paymentAvailable` means AI top-ups are available to this account, including both the merchant gate and platform-AI gate.
 
-`POST /api/desktop/ai/chat` requires `ai-chat`, a device token, a JSON `{ "message": "..." }` body (maximum 2000 characters), and a canonical UUID `Idempotency-Key` when platform AI is configured. Website `/api/chat` uses the same billing and account gates. A successful AI response consumes one call, using the two Beijing-calendar-month free calls before purchased credits. A replay returns the saved response without another provider call or debit. Fallback responses are replayable and refunded; failed/expired request IDs must be replaced with a new UUID. Exhausted quota returns 402. Concurrent calls cannot spend the same last credit. The client must explicitly consent to sending chat text to the server.
+`POST /api/desktop/ai/chat` requires `ai-chat`, a device token, a JSON `{ "message": "...", "webSearch": false }` body (maximum 2000 characters for message; webSearch defaults to false), and a canonical UUID `Idempotency-Key` when platform AI is configured. Website `/api/chat` uses the same billing and account gates. A successful AI response consumes one call, using the two Beijing-calendar-month free calls before purchased credits. A replay returns the saved response without another provider call or debit. Fallback responses are replayable and refunded; failed/expired request IDs must be replaced with a new UUID. Exhausted quota returns 402. Concurrent calls cannot spend the same last credit. The client must explicitly consent to sending chat text to the server.
 
 ### Platform AI scope, cost and recovery
 
@@ -62,7 +70,7 @@ Platform requests use only the server-configured model; `x-ai-model` cannot sele
 
 Reservations default to a 15-minute abandonment threshold (`AI_RESERVATION_TIMEOUT_MINUTES`, clamped to 10–60 minutes), exceeding both 90-second provider calls in a whole assistant round. A single-JVM coordinator tracks the request until chat **and memory extraction** finish; active requests are skipped even if their timestamps are old. Once per minute, at most 100 old RESERVED rows are considered, and an atomic conditional status transition refunds an orphan only once. A restarted process can reclaim its old reservations after the threshold. Wallet optimistic versions remain a database backstop. The current service is a single JVM; multiple concurrent API JVMs require a shared live-request lease before retaining the same active-request guarantee.
 
-`APP_AI_DAILY_PROVIDER_ATTEMPTS` defaults to **20 actual provider attempts per Beijing calendar day**; 0 disables attempts. The `ai_provider_daily_budgets` table is incremented and committed in a separate transaction immediately before each HTTP attempt, including optional extraction. Provider failures, user-credit refunds and process restarts do not undo this counter. Concurrent claims cannot exceed the limit. A completed UUID replay makes no provider call and consumes no new budget. Exhaustion before the main reply returns 429 with a retry time and refunds the user reservation. AI status then reports `available=false`, and AI checkout refuses new orders until capacity returns. If the main reply already succeeded, optional extraction is skipped when its budget is unavailable; an extraction HTTP failure still consumes its attempted budget, and the successful reply is delivered and charged once.
+`APP_AI_DAILY_PROVIDER_ATTEMPTS` defaults to **20 actual provider attempts per Beijing calendar day**; 0 disables attempts. The `ai_provider_daily_budgets` table is incremented and committed in a separate transaction immediately before each HTTP attempt, including optional extraction. Provider failures, user-credit refunds and process restarts do not undo this counter. Concurrent claims cannot exceed the limit. A completed UUID replay makes no provider call and consumes no new budget. Exhaustion before the main reply returns 429 with a retry time and refunds the user reservation. AI status then reports `available=false`; existing credits remain, and eligible accounts may still top up for later use while the daily budget is exhausted. If the main reply already succeeded, optional extraction is skipped when its budget is unavailable; an extraction HTTP failure still consumes its attempted budget, and the successful reply is delivered and charged once.
 
 `APP_AI_ACCOUNT_MAX_CONCURRENT` defaults to **1** (clamped 1–4), and `APP_AI_ACCOUNT_REQUESTS_PER_MINUTE` defaults to **4** (clamped 1–60). These single-JVM controls run before a new user-credit reservation; rejection is 429 and does not debit credits or create a new usage row. Completed replays bypass the new-request rate/concurrency budget. Rate windows expire after 60 seconds and are memory-only; restarting resets this short window, while the global daily attempt counter remains durable. The response status shape is unchanged; callers surface the 429 message and `Retry-After`.
 

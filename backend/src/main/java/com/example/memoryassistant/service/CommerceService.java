@@ -54,7 +54,8 @@ public class CommerceService {
     public record Product(String id, String name, int priceCents, String description) {}
     public record Order(String id, String productId, int amountCents, String status, String createdAt) {}
     public record Status(boolean skinOwned, int monthlyFreeTotal, int freeRemaining, int paidCredits,
-                         boolean paymentAvailable, boolean aiAvailable, List<Product> products, List<Order> orders) {}
+                         boolean paymentAvailable, boolean aiAvailable, boolean aiPaymentAvailable,
+                         List<Product> products, List<Order> orders) {}
     public record AiStatus(boolean available, int monthlyFreeTotal, int freeRemaining,
                            int paidCredits, boolean paymentAvailable) {}
     public record Checkout(String orderId, String paymentUrl) {}
@@ -62,7 +63,7 @@ public class CommerceService {
     public Status status(String userId) {
         AiStatus ai = aiStatus(userId);
         return new Status(skins.existsById(userId), ai.monthlyFreeTotal(), ai.freeRemaining(),
-            ai.paidCredits(), paymentAvailable(userId), ai.available(),
+            ai.paidCredits(), paymentAvailable(userId), ai.available(), ai.paymentAvailable(),
             List.of(new Product(SKIN, "橘绒长毛猫", PRICE_CENTS, "一次性购买，绑定网站账号"),
                 new Product(AI_100, "AI 陪伴 100 次", PRICE_CENTS, "每月先享 2 次免费额度；加购次数不按月清零")),
             orders.findTop10ByUserIdOrderByCreatedAtDesc(userId).stream()
@@ -76,7 +77,8 @@ public class CommerceService {
         int freeUsed = wallet != null && month.equals(wallet.getFreeMonth()) ? wallet.getFreeUsed() : 0;
         boolean available = deepSeek.isAvailable() && aiAccess.allowed(userId) && deepSeek.hasCapacity();
         return new AiStatus(available, MONTHLY_FREE, Math.max(0, MONTHLY_FREE - freeUsed),
-            wallet == null ? 0 : wallet.getPaidCredits(), available && paymentAvailable(userId));
+            wallet == null ? 0 : wallet.getPaidCredits(),
+            deepSeek.isAvailable() && aiAccess.allowed(userId) && paymentAvailable(userId));
     }
 
     public boolean skinOwned(String userId) { return skins.existsById(userId); }
@@ -85,7 +87,7 @@ public class CommerceService {
     public Checkout createOrder(String userId, String productId) {
         if (!SKIN.equals(productId) && !AI_100.equals(productId)) throw new IllegalArgumentException("商品不存在");
         if (!paymentAvailable(userId)) throw new IllegalArgumentException("支付宝支付尚未开通，请稍后再试");
-        if (AI_100.equals(productId) && (!deepSeek.isAvailable() || !aiAccess.allowed(userId) || !deepSeek.hasCapacity())) {
+        if (AI_100.equals(productId) && (!deepSeek.isAvailable() || !aiAccess.allowed(userId))) {
             throw new IllegalArgumentException("平台 AI 当前不可用，暂不能购买次数");
         }
         if (SKIN.equals(productId) && !claims.status(userId).claimed()) throw new IllegalArgumentException("请先免费领取经典小强，再购买皮肤");
