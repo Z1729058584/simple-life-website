@@ -1,0 +1,30 @@
+{
+  "status": "local-upgrade-accepted-not-published-superseded-by-2.19.5",
+  "version": "2.19.4",
+  "fileName": "XiaoQiangPet-Setup-2.19.4.exe",
+  "bytes": 179051817,
+  "sha256": "201886f89fd96be59d5c197ce5fafb693ae833fe73affbe30d9abe2e4c2f6bd7",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.4-账号界面与平台聊天候选\\XiaoQiangPet-Setup-2.19.4.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.4.exe",
+  "notes": "优化账号登录界面；购买充值仅网站提供；隐藏旧聊天配置并保留数据；平台文字聊天需明确授权；游戏保存在本机。",
+  "sourceIdentityLimitation": "845 source and resource inputs are hashed; NuGet packages and SDK are not fully captured as reproducible-build inputs.",
+  "acceptance": {
+    "targetedChecksPassed": 78,
+    "prior2193ChecksPassed": 105,
+    "localUpgrade": "passed-2026-10-23",
+    "livePlatformAuthorization": "pending",
+    "liveAiTopUpAndDebit": "pending",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full approved commit containing this descriptor in the root-owned production manifest.",
+    "installPrivilegedDeployHelpers": true,
+    "keepPurchasesClosed": true,
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "sourceInputInventory": "D:\\outputs\\小强桌宠-v2.19.4-账号界面与平台聊天候选\\验收与源码变更\\source-input-inventory.json",
+  "sourceInputInventorySha256": "2f5de6b8c50b6d72cd2aaf7c5dd2f8cf82493224c3ca72b620cb6e1272a46214"
+}

@@ -1,0 +1,34 @@
+{
+  "status": "local-accepted-not-published-superseded-by-2.19.5",
+  "version": "2.19.2",
+  "fileName": "XiaoQiangPet-Setup-2.19.2.exe",
+  "bytes": 179045672,
+  "sha256": "7f57753e3d394e8690103178555d2027e0667e2932bf68ff3e444551a3074f47",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.2-简化账号体验候选\\XiaoQiangPet-Setup-2.19.2.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.2.exe",
+  "notes": "简化账号登录与已购皮肤查看；宠物名字在网站修改；保留本地游戏；云存档与平台 AI 聊天暂未开放。",
+  "sourceSyncManifest": "E:\\work-zht\\createShortVideo\\xiaoqiang-walk-validation\\scratch\\candidate-2.19.2-evidence\\source-sync-manifest.json",
+  "sourceSyncManifestSha256": "6e14b33a1d31c7f046bcd3a212d15c640070f2a7afcca0ab0ed0d7b6692de1a9",
+  "sourceIdentityLimitation": "The source sync manifest identifies changed source files; it is not a complete repository commit or a reproducible-build attestation.",
+  "acceptance": {
+    "isolatedChecksPassed": 246,
+    "localUpgradeReport": "D:\\outputs\\桌宠覆盖升级备份-2.19.2-20261022\\local-upgrade-result-v2192.txt",
+    "installLogSha256": "b48fdd0e29721439da4c28b970dd201f4d0d950b71f10aa3cb43427df07c7a24",
+    "backupFilesVerified": 527,
+    "originalDataUnchangedBeforeLaunch": 24,
+    "publishedFilesMatchedBeforeLaunch": 501,
+    "liveBasicLoginUserConfirmed": true,
+    "liveWebsiteNameRead": true,
+    "liveOwnedSkinObservation": "pending",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full approved commit containing this descriptor in the root-owned production manifest.",
+    "installPrivilegedDeployHelpers": true,
+    "keepPurchasesClosed": true,
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  }
+}

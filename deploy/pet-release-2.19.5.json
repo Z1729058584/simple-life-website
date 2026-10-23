@@ -1,0 +1,29 @@
+{
+  "status": "local-manual-install-verified-not-published",
+  "version": "2.19.5",
+  "fileName": "XiaoQiangPet-Setup-2.19.5.exe",
+  "bytes": 179051426,
+  "sha256": "b5feabdcb947d3611788e9f13c931ddaf664f8743ce33375892288e6c17ad04a",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.5-输入框修复候选\\XiaoQiangPet-Setup-2.19.5.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.5.exe",
+  "notes": "修复邮箱与密码输入框文字裁切；优化账号界面；购买充值仅网站提供；旧聊天配置隐藏且数据保留。",
+  "sourceIdentityLimitation": "845 source and resource inputs are hashed; NuGet packages and SDK are not fully captured as reproducible-build inputs.",
+  "acceptance": {
+    "targetedChecksPassed": 296,
+    "localUpgrade": "manual-installer-completed-post-launch-verified-pre-launch-data-snapshot-unavailable",
+    "livePlatformAuthorization": "user-confirmed-and-server-verified-ai-chat-scope",
+    "liveAiTopUpAndDebit": "one-paid-order-100-credits-two-free-one-paid-success-99-remaining",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full approved commit containing this descriptor in the root-owned production manifest.",
+    "installPrivilegedDeployHelpers": true,
+    "keepPurchasesClosed": true,
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "sourceInputInventory": "D:\\outputs\\小强桌宠-v2.19.5-输入框修复候选\\验收与源码变更\\source-input-inventory.json",
+  "sourceInputInventorySha256": "94a62e67c6f01bc26b1bd260123161da126c668530da64ff5f2a336b2d9a8752"
+}
