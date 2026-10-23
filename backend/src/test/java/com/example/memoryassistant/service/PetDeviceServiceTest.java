@@ -14,7 +14,8 @@ import static org.mockito.Mockito.*;
 class PetDeviceServiceTest {
     private final PetDeviceRepository repository = mock(PetDeviceRepository.class);
     private final PetClaimService claims = mock(PetClaimService.class);
-    private final PetDeviceService service = new PetDeviceService(repository, claims);
+    private final AuthService auth = mock(AuthService.class);
+    private final PetDeviceService service = new PetDeviceService(repository, claims, auth);
 
     @Test void pairingRequiresClaimAndStoresOnlyHash() {
         when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(false, null));
@@ -46,6 +47,9 @@ class PetDeviceServiceTest {
         when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
         assertEquals("owner", service.requireOwner(activation.token()));
         when(repository.findById(device.getId())).thenReturn(Optional.of(device));
+        when(repository.revokeOwned(eq("owner"), eq(device.getId()), any())).thenAnswer(call -> {
+            device.setRevokedAt(LocalDateTime.now(ZoneOffset.UTC)); return 1;
+        });
         assertThrows(AccessDeniedException.class, () -> service.revoke("other", device.getId()));
         service.revoke("owner", device.getId());
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(activation.token()));

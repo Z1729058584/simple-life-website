@@ -40,6 +40,18 @@ public class DesktopSyncController {
 
     public record PairRequest(@NotBlank String code, @NotBlank @Size(max = 60) String deviceName) {}
     public record Update(Long version, @Valid @NotNull PetHomeDocument home) {}
+    public record AiAuthorization(@NotBlank @Size(min = 8, max = 72) String password) {
+        @Override public String toString() { return "AiAuthorization[password=REDACTED]"; }
+    }
+    public record Authorized(boolean authorized) {}
+
+    @PostMapping("/ai/authorize")
+    public ResponseEntity<Authorized> authorizeAi(
+        @RequestHeader(value = "X-Pet-Device-Token", required = false) String token,
+        @Valid @RequestBody AiAuthorization request) {
+        devices.authorizeAi(token, request.password());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Authorized(true));
+    }
 
     @PostMapping("/pair")
     public ResponseEntity<PetDeviceService.Activation> pair(@Valid @RequestBody PairRequest request) {

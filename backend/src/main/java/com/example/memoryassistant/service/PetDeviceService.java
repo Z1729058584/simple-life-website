@@ -26,11 +26,13 @@ public class PetDeviceService {
     private static final Set<String> ALLOWED_SCOPES = Set.of(PET_HOME_SCOPE, GAME_SAVE_SCOPE, ENTITLEMENTS_SCOPE, AI_CHAT_SCOPE, UPDATES_SCOPE);
     private final PetDeviceRepository devices;
     private final PetClaimService claims;
+    private final AuthService auth;
     private final SecureRandom random = new SecureRandom();
 
-    public PetDeviceService(PetDeviceRepository devices, PetClaimService claims) {
+    public PetDeviceService(PetDeviceRepository devices, PetClaimService claims, AuthService auth) {
         this.devices = devices;
         this.claims = claims;
+        this.auth = auth;
     }
 
     public record Pairing(String code, String expiresAt) {}
@@ -90,6 +92,20 @@ public class PetDeviceService {
         return requirePairedDevice(token).getUserId();
     }
 
+    @Transactional
+    public void authorizeAi(String token, String password) {
+        PetDeviceEntity device = requirePairedDevice(token);
+        auth.verifyCurrentPassword(device.getUserId(), password);
+        var scopes = new java.util.TreeSet<>(scopesOf(device));
+        scopes.add(AI_CHAT_SCOPE);
+        if (devices.authorizeAi(device.getId(), device.getVersion(), String.join(",", scopes)) != 1) {
+            PetDeviceEntity current = requirePairedDevice(token);
+            if (!scopesOf(current).contains(AI_CHAT_SCOPE)) {
+                throw new AccessDeniedException("设备授权状态已变化，请重新登录后再试");
+            }
+        }
+    }
+
     public String requireOwner(String token, String scope) {
         PetDeviceEntity device = requirePairedDevice(token);
         if (!scopesOf(device).contains(scope)) throw new AccessDeniedException("设备未获得此项同步权限");
@@ -117,11 +133,9 @@ public class PetDeviceService {
 
     @Transactional
     public void revoke(String userId, String deviceId) {
-        PetDeviceEntity device = devices.findById(deviceId)
-            .orElseThrow(() -> new AccessDeniedException("设备不存在"));
-        if (!device.getUserId().equals(userId)) throw new AccessDeniedException("设备不存在");
-        device.setRevokedAt(LocalDateTime.now(ZoneOffset.UTC));
-        devices.saveAndFlush(device);
+        if (devices.revokeOwned(userId, deviceId, LocalDateTime.now(ZoneOffset.UTC)) != 1) {
+            throw new AccessDeniedException("设备不存在");
+        }
     }
 
     private void requireClaim(String userId) {

@@ -5,6 +5,7 @@ if (returnTo) document.querySelector('a[href="/register.html"]').href = '/regist
 let token = sessionStorage.getItem('pet-home-token') || '';
 let current;
 let claimedPet = false;
+let commerceState;
 const advancedSyncEnabled = false;
 let noticeTimer;
 const notice = (message) => {
@@ -38,6 +39,13 @@ function el(tag, text) { const node = document.createElement(tag); if (text !== 
 const nameHelp = el('p', '宠物名字在这里修改并保存。');
 nameHelp.className = 'muted';
 document.querySelector('#profile-form label').after(nameHelp);
+const aiCard = $('buy-ai').parentElement;
+aiCard.id = 'ai-service';
+const aiHelp = el('p', '在桌宠中选择“开启平台 AI”，确认发送文字后使用。这里只查看余额和加购；仅成功回复计次，失败会退还。');
+aiHelp.className = 'muted';
+const refreshAi = el('button', '刷新余额'); refreshAi.type = 'button'; refreshAi.className = 'secondary';
+refreshAi.onclick = () => mutate(() => loadCommerce());
+aiCard.append(aiHelp, refreshAi);
 function photo(key, alt) { const img = el('img'); img.src = `/assets/story-${key}.png`; img.alt = alt; img.loading = 'lazy'; return img; }
 function render() {
   const h = current.home;
@@ -61,7 +69,7 @@ function render() {
   if (!$('photos').children.length) $('photos').append(el('p','还没有保存照片。'));
 }
 async function save(home, message='已保存'){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice(message);}
-async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);}}
+async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);if(commerceState)renderCommerce(commerceState);}}
 $('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
 $('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')},renamed?'名字已保存':'已保存'));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
@@ -143,7 +151,11 @@ pairButton.onclick = () => {
   });
 };
 async function loadCommerce() {
-  const commerce = await api('/api/commerce');
+  commerceState = await api('/api/commerce');
+  renderCommerce(commerceState);
+  if (new URLSearchParams(location.search).has('out_trade_no')) notice('已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时点击“刷新余额”。');
+}
+function renderCommerce(commerce) {
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
   $('buy-skin').parentElement.querySelector('.item-index').textContent = commerce.skinOwned
     ? '02 / OWNED' : commerce.paymentAvailable ? '02 / AVAILABLE' : '02 / COMING SOON';
@@ -151,8 +163,8 @@ async function loadCommerce() {
   $('buy-skin').disabled = claimedPet && (!commerce.paymentAvailable || commerce.skinOwned);
   $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
   $('buy-ai').disabled = !commerce.paymentAvailable || !commerce.aiAvailable;
-  $('buy-ai').textContent = !commerce.aiAvailable ? '平台 AI 尚未开通' : commerce.paymentAvailable ? '支付宝 ¥10 加购 100 次' : '支付尚未开通';
-  if (new URLSearchParams(location.search).has('out_trade_no')) notice('已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时稍后刷新。');
+  $('buy-ai').textContent = !commerce.aiAvailable ? '平台 AI 暂不可用' : commerce.paymentAvailable ? '支付宝 ¥10 加购 100 次' : '暂未开放购买';
+  $('buy-ai').parentElement.querySelector('.item-index').textContent = commerce.aiAvailable ? '03 / AVAILABLE' : '03 / UNAVAILABLE';
 }
 async function claimPet() {
   if (claimedPet) { location.assign('/claim.html'); return; }

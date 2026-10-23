@@ -26,7 +26,19 @@ The website backend provides a narrowly scoped device protocol. The additions be
 
 The device token grants only the dedicated desktop routes for its scopes, never account management, payments, or website ownership APIs. The optional `ai-chat` scope allows only metered chat and must be explicitly selected. The desktop must offer separate opt-in controls for each data class. Pet-home sync supports structured profile and built-in-art entries only; arbitrary photos, chat transcripts, and skins are not uploaded or granted. A website claim does not activate or police existing offline desktop builds.
 
-### Website-owned pet name (local addition, not deployed yet)
+### Simple platform-AI activation (2026-10-23 local addition)
+
+The customer home keeps advanced sync, scope lists, pairing-code controls and cloud-game progress hidden. Basic desktop login explicitly requests only `entitlements` through the existing login/pairing protocol; it does not implicitly authorize AI, updates, private home or game saves.
+
+After a clear desktop consent screen explaining transmission of chat text and the two-free/¥10-for-100 pricing, ask the user to freshly enter the current website-account password. Call `POST /api/desktop/ai/authorize` with the **existing** `X-Pet-Device-Token` and JSON `{password}`. Success returns exactly `{authorized:true}` with `Cache-Control: no-store`. This route does not issue a new token, create a device, return a website JWT or reveal an email. The owner and device are always derived from the token; extra body `userId`/`deviceId` fields cannot select a different account.
+
+The server requires a valid, paired, unrevoked device, an existing pet claim, and that owner's current password on every call, including repeat activation. Passwords use the existing 8–72-character / maximum-72-UTF-8-byte boundary; invalid length is 400, incorrect account verification is a generic 401, and invalid/unpaired/revoked/unclaimed devices are 403. Request object stringification is redacted, and validation/errors do not echo submitted passwords. The only added scope is `ai-chat`; the original token and existing scopes are retained. Correct repeats are idempotent. Authorization uses a version-checked, nonrevoked conditional update, while revocation atomically stamps the revocation state; a stale scope write cannot reactivate a revoked device.
+
+The desktop saves local consent only after success and keeps its original binding on failure. Authorization does not enable payment, change the platform-AI account allowlist, bypass daily budgets, or promise immediate availability: use the unchanged `GET /api/desktop/ai/status` afterward. The website's `/home.html#ai-service` offers balance/availability, a refresh button and the existing owner-authenticated ¥10 top-up checkout, without exposing device authorization controls. Failed or unavailable checkout remains rejected server-side.
+
+Ship the matching `deploy/nginx.conf` change with this route: `/api/desktop/ai/authorize` shares the existing per-client authentication rate zone (12 requests/minute, burst 8, rejected with 429). The API port remains loopback-only. Validate the effective Nginx configuration on deployment; this local change does not alter the running edge or any production switch.
+
+### Website-owned pet name (deployed in c107dfe)
 
 `GET /api/desktop/profile` returns only `{name,version}`. Any valid, paired, unrevoked device belonging to an account that still has a pet claim may read it; no additional `pet-home` scope is needed. This exception does not loosen any other route's scope check. There is no email, private home document, sharing identifier or order data in this response. An account without a saved home returns `{name:"小强",version:null}`.
 

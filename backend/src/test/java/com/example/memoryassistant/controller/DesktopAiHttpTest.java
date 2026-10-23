@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.example.memoryassistant.model.ChatResponse;
 import com.example.memoryassistant.repository.AiCreditWalletRepository;
 import com.example.memoryassistant.repository.AiUsageRepository;
+import com.example.memoryassistant.repository.PetDeviceRepository;
+import com.example.memoryassistant.repository.PetClaimRepository;
 import com.example.memoryassistant.service.AiCreditService;
 import com.example.memoryassistant.service.AiRequestCoordinator;
 import com.example.memoryassistant.service.AlipayGateway;
@@ -81,6 +83,8 @@ class DesktopAiHttpTest {
     @Autowired private ProviderAttemptBudget providerBudget;
     @Autowired private AiProviderBudgetRepository providerBudgets;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private PetDeviceRepository devices;
+    @Autowired private PetClaimRepository claims;
     @MockitoBean private AssistantService assistant;
     @MockitoBean private DeepSeekClient deepSeek;
     @MockitoBean private PlatformAiAccess access;
@@ -110,7 +114,8 @@ class DesktopAiHttpTest {
     }
 
     @Test void monthlyFreeTopUpIdempotencyAndFailureRefundWorkThroughHttp() throws Exception {
-        Account account = register(); Device device = pair(account, "ai-chat");
+        Account account = register(); Device device = pair(account, "entitlements");
+        body(request("POST", "/api/desktop/ai/authorize", null, device, Map.of("password", account.password()), null));
         Device otherScope = pair(account, "game-save");
         assertEquals(403, request("GET", "/api/desktop/ai/status", null, otherScope, null, null).statusCode());
         assertEquals(403, request("GET", "/api/desktop/ai/status", null, null, null, null).statusCode());
@@ -143,6 +148,79 @@ class DesktopAiHttpTest {
         assertEquals(99, status(device).get("paidCredits").asInt());
         verify(assistant, never()).chat(anyString(), any(), eq("deepseek-v4-pro"));
         verify(assistant, times(3)).chat(eq(account.id()), argThat(r -> r.getMessage().equals("hello")), eq("deepseek-flash"));
+    }
+
+    @Test void explicitPasswordAuthorizationOnlyAddsAiToTheCurrentDevice() throws Exception {
+        Account owner = register(); Device basic = pair(owner, "entitlements");
+        Account other = register();
+        assertEquals(403, request("GET", "/api/desktop/ai/status", null, basic, null, null).statusCode());
+        HttpResponse<String> wrong = request("POST", "/api/desktop/ai/authorize", null, basic,
+            Map.of("password", "wrong-password"), null);
+        assertEquals(401, wrong.statusCode()); assertFalse(wrong.body().contains("wrong-password"));
+        assertEquals(401, request("POST", "/api/desktop/ai/authorize", null, basic,
+            Map.of("password", other.password(), "userId", other.id(), "deviceId", basic.id()), null).statusCode());
+        assertEquals("entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+        body(request("GET", "/api/desktop/profile", null, basic, null, null));
+        body(request("GET", "/api/desktop/entitlements", null, basic, null, null));
+
+        HttpResponse<String> authorized = request("POST", "/api/desktop/ai/authorize", null, basic,
+            Map.of("password", owner.password(), "userId", other.id()), null);
+        JsonNode result = body(authorized);
+        assertEquals(1, result.size()); assertTrue(result.get("authorized").asBoolean());
+        assertTrue(authorized.headers().firstValue("cache-control").orElse("").contains("no-store"));
+        assertEquals("ai-chat,entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+        body(request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", owner.password()), null));
+        assertEquals(1, body(request("GET", "/api/pets/devices", owner, null, null, null)).size());
+        assertEquals(0, body(request("GET", "/api/pets/devices", other, null, null, null)).size());
+        assertTrue(status(basic).get("available").asBoolean());
+        assertEquals(403, request("GET", "/api/desktop/pet-home", null, basic, null, null).statusCode());
+        assertEquals(403, request("GET", "/api/desktop/release", null, basic, null, null).statusCode());
+        assertEquals(403, request("GET", "/api/desktop/game-save", null, basic, null, null).statusCode());
+        assertEquals(401, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", other.password()), null).statusCode());
+        assertTrue(status(basic).get("available").asBoolean());
+        assertEquals(400, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of(), null).statusCode());
+        assertEquals(400, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", "        "), null).statusCode());
+        assertEquals(400, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", "x".repeat(73)), null).statusCode());
+        assertEquals(400, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", "猫".repeat(25)), null).statusCode());
+        assertEquals("ai-chat,entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + basic.id(), owner, null, null, null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", owner.password()), null).statusCode());
+        Device legacy = pair(other, "game-save");
+        body(request("POST", "/api/desktop/ai/authorize", null, legacy, Map.of("password", other.password()), null));
+        assertEquals("ai-chat,game-save", devices.findById(legacy.id()).orElseThrow().getScopes());
+        assertEquals(403, request("GET", "/api/desktop/entitlements", null, legacy, null, null).statusCode());
+    }
+
+    @Test void authorizationRejectsRevokedUnpairedUnclaimedAndUnknownDevicesWithoutChangingBindings() throws Exception {
+        Account owner = register(); Device basic = pair(owner, "entitlements");
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, null, Map.of("password", owner.password()), null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, new Device("z".repeat(43), "unknown"),
+            Map.of("password", owner.password()), null).statusCode());
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + basic.id(), owner, null, null, null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", owner.password()), null).statusCode());
+        assertEquals("entitlements", devices.findById(basic.id()).orElseThrow().getScopes());
+
+        Account incomplete = register(); Device unpaired = pair(incomplete, "entitlements");
+        var row = devices.findById(unpaired.id()).orElseThrow(); row.setPairedAt(null); devices.saveAndFlush(row);
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, unpaired, Map.of("password", incomplete.password()), null).statusCode());
+        assertEquals("entitlements", devices.findById(unpaired.id()).orElseThrow().getScopes());
+        Account noClaim = register(); Device unclaimed = pair(noClaim, "entitlements");
+        claims.deleteById(noClaim.id());
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, unclaimed, Map.of("password", noClaim.password()), null).statusCode());
+        assertEquals("entitlements", devices.findById(unclaimed.id()).orElseThrow().getScopes());
+    }
+
+    @Test void staleScopeWriteCannotUndoACompletedRevocation() throws Exception {
+        Account owner = register(); Device basic = pair(owner, "entitlements");
+        Long staleVersion = devices.findById(basic.id()).orElseThrow().getVersion();
+        assertEquals(204, request("DELETE", "/api/pets/devices/" + basic.id(), owner, null, null, null).statusCode());
+        Integer changed = new org.springframework.transaction.support.TransactionTemplate(transactionManager)
+            .execute(ignored -> devices.authorizeAi(basic.id(), staleVersion, "ai-chat,entitlements"));
+        assertEquals(0, changed);
+        var row = devices.findById(basic.id()).orElseThrow();
+        assertNotNull(row.getRevokedAt()); assertEquals("entitlements", row.getScopes());
+        assertEquals(403, request("GET", "/api/desktop/profile", null, basic, null, null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", owner.password()), null).statusCode());
     }
 
     @Test void platformUseGateCoversWebsiteDesktopStatusAndCheckout() throws Exception {
@@ -327,15 +405,16 @@ class DesktopAiHttpTest {
         return request("POST", "/api/desktop/ai/chat", null, device, Map.of("message", message), key);
     }
     private Account register() throws Exception {
+        String password = "test-" + UUID.randomUUID();
         JsonNode result = body(request("POST", "/api/auth/register", null, null,
-            Map.of("email", "ai-" + UUID.randomUUID() + "@example.test", "password", "test-password-123"), null));
-        Account account = new Account(result.get("token").asText(), result.get("user").get("id").asText());
+            Map.of("email", "ai-" + UUID.randomUUID() + "@example.test", "password", password), null));
+        Account account = new Account(result.get("token").asText(), result.get("user").get("id").asText(), password);
         body(request("POST", "/api/pets/claim", account, null, null, null)); return account;
     }
     private Device pair(Account account, String scope) throws Exception {
         String code = body(request("POST", "/api/pets/device-pairing", account, null, Map.of("scopes", List.of(scope)), null)).get("code").asText();
         JsonNode result = body(request("POST", "/api/desktop/pair", null, null, Map.of("code", code, "deviceName", "isolated AI test"), null));
-        return new Device(result.get("token").asText());
+        return new Device(result.get("token").asText(), result.get("deviceId").asText());
     }
     private JsonNode body(HttpResponse<String> response) throws Exception { assertEquals(200, response.statusCode()); return json.readTree(response.body()); }
     private HttpResponse<String> request(String method, String path, Account account, Device device, Object payload, String key) throws Exception {
@@ -356,6 +435,6 @@ class DesktopAiHttpTest {
         return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/commerce/alipay/notify"))
             .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.ofString());
     }
-    private record Account(String jwt, String id) {}
-    private record Device(String token) {}
+    private record Account(String jwt, String id, String password) {}
+    private record Device(String token, String id) {}
 }

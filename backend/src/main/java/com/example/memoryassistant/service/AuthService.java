@@ -64,6 +64,18 @@ public class AuthService {
             .orElseThrow(() -> new BadCredentialsException("登录状态已失效"));
     }
 
+    public void verifyCurrentPassword(String userId, String password) {
+        if (password == null || password.length() < 8 || password.length() > 72) {
+            throw new IllegalArgumentException("密码长度须为 8–72 个字符，且不超过 72 字节");
+        }
+        validatePassword(password);
+        UserEntity user = userRepository.findById(userId)
+            .orElseThrow(() -> new BadCredentialsException("账号验证失败"));
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new BadCredentialsException("账号验证失败");
+        }
+    }
+
     public String verify(String token) {
         return verifier.verify(token).getSubject();
     }
