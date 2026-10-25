@@ -121,15 +121,16 @@ class DesktopAiHttpTest {
         assertEquals(403, request("GET", "/api/desktop/ai/status", null, otherScope, null, null).statusCode());
         assertEquals(403, request("GET", "/api/desktop/ai/status", null, null, null, null).statusCode());
         JsonNode status = status(device);
-        assertEquals(5, status.size()); assertEquals(2, status.get("monthlyFreeTotal").asInt());
-        assertEquals(2, status.get("freeRemaining").asInt()); assertFalse(status.has("orders"));
+        assertEquals(5, status.size()); assertEquals(20, status.get("monthlyFreeTotal").asInt());
+        assertEquals(20, status.get("freeRemaining").asInt()); assertFalse(status.has("orders"));
         assertEquals(400, chat(device, "hello", null).statusCode());
         assertEquals(400, chat(device, "hello", "-".repeat(36)).statusCode());
         String first = UUID.randomUUID().toString();
         body(chat(device, "hello", first));
         body(chat(device, "hello", first));
-        assertEquals(1, status(device).get("freeRemaining").asInt());
-        body(chat(device, "hello", UUID.randomUUID().toString()));
+        assertEquals(19, status(device).get("freeRemaining").asInt());
+        for (int i = 1; i < 20; i++) body(chat(device, "hello", UUID.randomUUID().toString()));
+        assertEquals(0, status(device).get("freeRemaining").asInt());
         assertEquals(402, chat(device, "hello", UUID.randomUUID().toString()).statusCode());
 
         JsonNode checkout = body(request("POST", "/api/commerce/orders", account, null,
@@ -148,7 +149,27 @@ class DesktopAiHttpTest {
         assertEquals(400, chat(device, "throw", failed).statusCode());
         assertEquals(99, status(device).get("paidCredits").asInt());
         verify(assistant, never()).chat(anyString(), any(), eq("deepseek-v4-pro"));
-        verify(assistant, times(3)).chat(eq(account.id()), argThat(r -> r.getMessage().equals("hello")), eq("deepseek-flash"));
+        verify(assistant, times(21)).chat(eq(account.id()), argThat(r -> r.getMessage().equals("hello")), eq("deepseek-flash"));
+    }
+
+    @Test void existingTwoFreeUsesAndNinetyFourPaidCreditsReceiveEighteenFreeCalls() throws Exception {
+        Account account = register(); Device device = pair(account, "ai-chat");
+        var wallet = CommerceService.newWallet(account.id());
+        wallet.setFreeUsed(2); wallet.setPaidCredits(94); wallets.saveAndFlush(wallet);
+
+        JsonNode before = status(device);
+        assertEquals(20, before.get("monthlyFreeTotal").asInt());
+        assertEquals(18, before.get("freeRemaining").asInt());
+        assertEquals(94, before.get("paidCredits").asInt());
+
+        String requestId = UUID.randomUUID().toString();
+        body(chat(device, "hello", requestId));
+        body(chat(device, "hello", requestId));
+        JsonNode after = status(device);
+        assertEquals(17, after.get("freeRemaining").asInt());
+        assertEquals(94, after.get("paidCredits").asInt());
+        assertEquals(3, wallets.findById(account.id()).orElseThrow().getFreeUsed());
+        verify(assistant, times(1)).chat(eq(account.id()), any(), anyString());
     }
 
     @Test void explicitPasswordAuthorizationOnlyAddsAiToTheCurrentDevice() throws Exception {
@@ -273,7 +294,7 @@ class DesktopAiHttpTest {
     @Test void concurrentCallsCannotSpendTheSameLastPaidCredit() throws Exception {
         Account account = register(); Device device = pair(account, "ai-chat");
         var wallet = CommerceService.newWallet(account.id());
-        wallet.setFreeUsed(2); wallet.setPaidCredits(1); wallets.saveAndFlush(wallet);
+        wallet.setFreeUsed(CommerceService.MONTHLY_FREE); wallet.setPaidCredits(1); wallets.saveAndFlush(wallet);
         var calls = IntStream.range(0, 8).mapToObj(ignored -> CompletableFuture.supplyAsync(() -> {
             try { return chat(device, "hello", UUID.randomUUID().toString()).statusCode(); }
             catch (Exception ex) { throw new RuntimeException(ex); }
@@ -292,11 +313,11 @@ class DesktopAiHttpTest {
         age(account, orphan);
         assertEquals(1, coordinator.reclaimExpired());
         assertEquals(0, coordinator.reclaimExpired());
-        assertEquals(2, status(device).get("freeRemaining").asInt());
+        assertEquals(20, status(device).get("freeRemaining").asInt());
         assertEquals("EXPIRED", usages.findById(account.id() + ":" + orphan).orElseThrow().getStatus());
 
         var wallet = wallets.findById(account.id()).orElseThrow();
-        wallet.setFreeUsed(2); wallet.setPaidCredits(1); wallets.saveAndFlush(wallet);
+        wallet.setFreeUsed(CommerceService.MONTHLY_FREE); wallet.setPaidCredits(1); wallets.saveAndFlush(wallet);
         String paidOrphan = UUID.randomUUID().toString();
         credits.reserve(account.id(), paidOrphan); age(account, paidOrphan);
         assertEquals(1, coordinator.reclaimExpired());
@@ -344,7 +365,7 @@ class DesktopAiHttpTest {
         var response = request("POST", "/api/chat", account, null,
             Map.of("message", "今日天气", "webSearch", true), requestId);
         assertEquals(503, response.statusCode());
-        assertEquals(2, status(device).get("freeRemaining").asInt());
+        assertEquals(20, status(device).get("freeRemaining").asInt());
         assertEquals("FAILED", usages.findById(account.id() + ":" + requestId).orElseThrow().getStatus());
     }
 
@@ -358,7 +379,7 @@ class DesktopAiHttpTest {
         assertEquals(1, providerAttempts());
         assertEquals(429, chat(device, "budget", UUID.randomUUID().toString()).statusCode());
         assertEquals(1, providerAttempts());
-        assertEquals(1, status(device).get("freeRemaining").asInt());
+        assertEquals(19, status(device).get("freeRemaining").asInt());
         assertFalse(status(device).get("available").asBoolean());
         assertEquals(200, request("POST", "/api/commerce/orders", account, null,
             Map.of("productId", "ai-100"), null).statusCode());
@@ -428,10 +449,10 @@ class DesktopAiHttpTest {
                 JsonNode response = body(chat(device, "fixture", UUID.randomUUID().toString()));
                 assertEquals("ai", response.get("mode").asText());
                 assertEquals("successful reply", response.get("reply").asText());
-                assertEquals(1, status(device).get("freeRemaining").asInt());
+                assertEquals(19, status(device).get("freeRemaining").asInt());
                 assertEquals(limit, providerAttempts()); assertEquals(limit, hits.get());
                 assertEquals(429, chat(device, "fixture", UUID.randomUUID().toString()).statusCode());
-                assertEquals(1, status(device).get("freeRemaining").asInt());
+                assertEquals(19, status(device).get("freeRemaining").asInt());
                 assertEquals(limit, providerAttempts()); assertEquals(limit, hits.get());
             } finally { server.stop(0); }
         }

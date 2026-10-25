@@ -73,7 +73,7 @@ class CommerceServiceTest {
 
     @Test void aiTopUpRequiresConfiguredPlatformAiOnTheServer() {
         assertFalse(commerce.aiStatus("owner").available());
-        assertEquals(2, commerce.aiStatus("owner").freeRemaining());
+        assertEquals(20, commerce.aiStatus("owner").freeRemaining());
         assertFalse(commerce.aiStatus("owner").paymentAvailable());
         assertThrows(IllegalArgumentException.class, () -> commerce.createOrder("owner", CommerceService.AI_100));
         verify(orders, never()).saveAndFlush(any());
@@ -89,6 +89,20 @@ class CommerceServiceTest {
         assertFalse(commerce.aiStatus("owner").available());
         assertTrue(commerce.aiStatus("owner").paymentAvailable());
         assertNotNull(commerce.createOrder("owner", CommerceService.AI_100).paymentUrl());
+    }
+
+    @Test void expandedMonthlyAllowancePreservesExistingUsageAndPaidCredits() {
+        AiCreditWalletEntity wallet = CommerceService.newWallet("owner");
+        wallet.setFreeUsed(2); wallet.setPaidCredits(94);
+        when(wallets.findById("owner")).thenReturn(Optional.of(wallet));
+
+        var status = commerce.status("owner");
+        assertEquals(20, status.monthlyFreeTotal());
+        assertEquals(18, status.freeRemaining());
+        assertEquals(94, status.paidCredits());
+        assertEquals(2, wallet.getFreeUsed());
+        assertTrue(status.products().stream().filter(p -> p.id().equals(CommerceService.AI_100))
+            .findFirst().orElseThrow().description().contains("20 次免费额度"));
     }
 
     @Test void aiTopUpCanCreateAnotherOrderAfterEarlierPurchase() {

@@ -25,7 +25,7 @@ public class CommerceService {
     public static final String SKIN = "orange-longhair";
     public static final String AI_100 = "ai-100";
     public static final int PRICE_CENTS = 1000;
-    public static final int MONTHLY_FREE = 2;
+    public static final int MONTHLY_FREE = 20;
 
     private final CommerceOrderRepository orders;
     private final SkinEntitlementRepository skins;
@@ -65,7 +65,7 @@ public class CommerceService {
         return new Status(skins.existsById(userId), ai.monthlyFreeTotal(), ai.freeRemaining(),
             ai.paidCredits(), paymentAvailable(userId), ai.available(), ai.paymentAvailable(),
             List.of(new Product(SKIN, "橘绒长毛猫", PRICE_CENTS, "一次性购买，绑定网站账号"),
-                new Product(AI_100, "AI 陪伴 100 次", PRICE_CENTS, "每月先享 2 次免费额度；加购次数不按月清零")),
+                new Product(AI_100, "AI 陪伴 100 次", PRICE_CENTS, "每月先享 " + MONTHLY_FREE + " 次免费额度；加购次数不按月清零")),
             orders.findTop10ByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(o -> new Order(o.getId(), o.getProductId(), o.getAmountCents(), o.getStatus(),
                     o.getCreatedAt().atOffset(ZoneOffset.UTC).toString())).toList());

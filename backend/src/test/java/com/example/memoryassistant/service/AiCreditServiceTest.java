@@ -40,23 +40,26 @@ class AiCreditServiceTest {
         credits = new AiCreditService(wallets, usages, new ObjectMapper());
     }
 
-    @Test void twoFreeCallsThenPaymentRequiredAndFallbackRefunds() {
-        String first = UUID.randomUUID().toString(), second = UUID.randomUUID().toString(), third = UUID.randomUUID().toString();
-        credits.reserve("owner", first);
-        credits.reserve("owner", second);
-        assertEquals(2, walletRows.get("owner").getFreeUsed());
-        assertThrows(AiQuotaExceededException.class, () -> credits.reserve("owner", third));
+    @Test void twentyFreeCallsThenPaymentRequiredAndFallbackRefunds() {
+        String last = null;
+        for (int i = 0; i < 20; i++) {
+            last = UUID.randomUUID().toString();
+            credits.reserve("owner", last);
+        }
+        String next = UUID.randomUUID().toString();
+        assertEquals(20, walletRows.get("owner").getFreeUsed());
+        assertThrows(AiQuotaExceededException.class, () -> credits.reserve("owner", next));
         ChatResponse fallback = new ChatResponse("基础回复", List.of(), List.of(), "fallback", "deepseek", null, "network error");
-        credits.finish("owner", second, fallback);
-        assertEquals(1, walletRows.get("owner").getFreeUsed());
-        assertEquals(fallback, credits.reserve("owner", second).replay());
-        credits.reserve("owner", third);
-        assertEquals(2, walletRows.get("owner").getFreeUsed());
+        credits.finish("owner", last, fallback);
+        assertEquals(19, walletRows.get("owner").getFreeUsed());
+        assertEquals(fallback, credits.reserve("owner", last).replay());
+        credits.reserve("owner", next);
+        assertEquals(20, walletRows.get("owner").getFreeUsed());
     }
 
     @Test void purchasedCreditsAreDebitedAndFailedCallRefunded() {
         AiCreditWalletEntity wallet = CommerceService.newWallet("owner");
-        wallet.setFreeUsed(2); wallet.setPaidCredits(100); walletRows.put("owner", wallet);
+        wallet.setFreeUsed(CommerceService.MONTHLY_FREE); wallet.setPaidCredits(100); walletRows.put("owner", wallet);
         String request = UUID.randomUUID().toString();
         credits.reserve("owner", request);
         assertEquals(99, wallet.getPaidCredits());
