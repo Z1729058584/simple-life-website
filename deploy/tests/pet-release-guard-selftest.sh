@@ -28,6 +28,11 @@ bash "$guard" stage "$fixture/approved" "$revision" "$fixture/api.env" \
   "$fixture/portal" "$fixture/downloads" - "$fixture/api.env.next"
 bash "$guard" verify "$fixture/approved" "$revision" "$fixture/api.env.next" \
   "$fixture/portal" "$fixture/downloads" -
+# An existing single-package deployment predates PET_WEBSITE_* env keys.
+printf 'PET_DOWNLOAD_FILE=%s\nPET_RELEASE_VERSION=9.9.9\nPET_RELEASE_SHA256=%s\nPET_RELEASE_NOTES=Test release\n' \
+  "$package" "$sha" >"$fixture/api.env.legacy"
+bash "$guard" verify "$fixture/approved" "$revision" "$fixture/api.env.legacy" \
+  "$fixture/portal" "$fixture/downloads" -
 grep -Fxq 'ALIPAY_TEST_SECRET=synthetic-only' "$fixture/api.env.next"
 grep -Fxq 'APP_COMMERCE_ENABLED=false' "$fixture/api.env.next"
 test "$(grep -c '^PET_DOWNLOAD_FILE=' "$fixture/api.env.next")" = 1
@@ -38,6 +43,10 @@ expect_failure() {
     exit 1
   fi
 }
+
+printf 'PET_WEBSITE_DOWNLOAD_FILE=%s\n' "$package" >>"$fixture/api.env.legacy"
+expect_failure verify "$fixture/approved" "$revision" "$fixture/api.env.legacy" \
+  "$fixture/portal" "$fixture/downloads" -
 
 expect_failure stage "$fixture/approved" bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
   "$fixture/api.env" "$fixture/portal" "$fixture/downloads" - "$fixture/not-created"

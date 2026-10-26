@@ -38,10 +38,12 @@ website_bytes=$(optional_value "$manifest" PET_WEBSITE_RELEASE_BYTES)
 website_sha=$(optional_value "$manifest" PET_WEBSITE_RELEASE_SHA256)
 website_package=$(optional_value "$manifest" PET_WEBSITE_DOWNLOAD_FILE)
 if test -n "$website_file_name$website_bytes$website_sha$website_package"; then
+  website_manifest_separate=true
   test -n "$website_file_name" && test -n "$website_bytes" && \
     test -n "$website_sha" && test -n "$website_package" || \
     fail 'website package fields must all be present.'
 else
+  website_manifest_separate=false
   website_file_name=$file_name
   website_bytes=$expected_bytes
   website_sha=$expected_sha
@@ -138,10 +140,16 @@ else
     fail 'active version differs from manifest.'
   test "$(value "$environment_file" PET_RELEASE_SHA256)" = "$expected_sha" || \
     fail 'active SHA-256 differs from manifest.'
-  test "$(value "$environment_file" PET_WEBSITE_DOWNLOAD_FILE)" = "$resolved_website_package" || \
-    fail 'active website download path differs from manifest.'
-  test "$(value "$environment_file" PET_WEBSITE_RELEASE_SHA256)" = "$website_sha" || \
-    fail 'active website SHA-256 differs from manifest.'
+  # Releases predating the separate website channel have neither website key.
+  # Once either key exists, require and validate both so a partial update fails.
+  if test "$website_manifest_separate" = true ||
+      grep -q '^PET_WEBSITE_DOWNLOAD_FILE=' "$environment_file" ||
+      grep -q '^PET_WEBSITE_RELEASE_SHA256=' "$environment_file"; then
+    test "$(value "$environment_file" PET_WEBSITE_DOWNLOAD_FILE)" = "$resolved_website_package" || \
+      fail 'active website download path differs from manifest.'
+    test "$(value "$environment_file" PET_WEBSITE_RELEASE_SHA256)" = "$website_sha" || \
+      fail 'active website SHA-256 differs from manifest.'
+  fi
   test "$(value "$environment_file" PET_RELEASE_NOTES)" = "$notes" || \
     fail 'active notes differ from manifest.'
 fi
