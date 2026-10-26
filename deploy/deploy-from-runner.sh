@@ -10,6 +10,7 @@ environment_file=/etc/simple-life/api.env
 approved_manifest=/etc/simple-life/pet-release.approved
 current_manifest=/etc/simple-life/pet-release.current
 release_guard=/usr/local/sbin/simple-life-pet-release-guard
+verification_root=/etc/simple-life/site-verification
 
 test "$(realpath "$workspace")" = "$workspace"
 test -f "$workspace/frontend/dist/index.html"
@@ -41,6 +42,25 @@ install -d -m 700 "$release_root" "$backup_root"
 install -d -m 755 "$release_root/portal" "$release_root/frontend" "$release_root/deploy"
 
 cp -a "$workspace/portal/." "$release_root/portal/"
+# Keep root-owned site ownership proofs outside Git and carry them across
+# portal replacements. The public copy is required for Baidu's rechecks.
+if test -e "$verification_root" || test -L "$verification_root"; then
+  test -d "$verification_root" && test ! -L "$verification_root"
+  test "$(stat -c %u -- "$verification_root")" = 0
+  test "$(stat -c %a -- "$verification_root")" = 700
+  for verifier in "$verification_root"/baidu_verify_codeva-*.html; do
+    if test ! -e "$verifier" && test ! -L "$verifier"; then continue; fi
+    test -f "$verifier" && test ! -L "$verifier"
+    test -s "$verifier"
+    test "$(stat -c %u -- "$verifier")" = 0
+    case "$(stat -c %a -- "$verifier")" in 600|644) ;; *) exit 1 ;; esac
+    test "$(stat -c %s -- "$verifier")" -le 1024
+    test ! -e "$release_root/portal/$(basename -- "$verifier")"
+    test ! -L "$release_root/portal/$(basename -- "$verifier")"
+    install -o root -g root -m 644 "$verifier" "$release_root/portal/$(basename -- "$verifier")"
+    cmp -s "$verifier" "$release_root/portal/$(basename -- "$verifier")"
+  done
+fi
 cp -a "$workspace/frontend/dist/." "$release_root/frontend/"
 cp -a "$workspace/deploy/." "$release_root/deploy/"
 install -m 644 \

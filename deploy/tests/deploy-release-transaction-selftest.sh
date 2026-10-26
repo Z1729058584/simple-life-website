@@ -22,10 +22,13 @@ scenario() {
   local workspace="$test_root/workspace" app_root="$test_root/app" data_root="$test_root/data"
   local environment_file="$test_root/etc/api.env" approved_manifest="$test_root/etc/pet-release.approved"
   local current_manifest="$test_root/etc/pet-release.current" release_guard="$test_root/bin/release-guard"
+  local verification_root="$test_root/etc/site-verification"
   local package="$app_root/downloads/XiaoQiangPet-Setup-9.9.9.exe" bytes sha revision
   mkdir -p "$workspace/frontend/dist" "$workspace/backend/target" "$workspace/portal" "$workspace/deploy" \
     "$app_root/portal" "$app_root/frontend" "$app_root/deploy" "$app_root/downloads" \
-    "$data_root" "$test_root/etc" "$test_root/bin" "$test_root/systemd"
+    "$data_root" "$test_root/etc" "$verification_root" "$test_root/bin" "$test_root/systemd"
+  printf 'synthetic ownership proof\n' >"$verification_root/baidu_verify_codeva-Fixture123.html"
+  cp "$verification_root/baidu_verify_codeva-Fixture123.html" "$app_root/portal/"
   printf '/memory/assets/example.js\n' >"$workspace/frontend/dist/index.html"
   printf 'new jar\n' >"$workspace/backend/target/memory-assistant-backend-0.0.1-SNAPSHOT.jar"
   printf 'MZfixture-9.9.9' >"$package"
@@ -77,6 +80,7 @@ scenario() {
     -e "s|^approved_manifest=.*$|approved_manifest=$approved_manifest|" \
     -e "s|^current_manifest=.*$|current_manifest=$current_manifest|" \
     -e "s|^release_guard=.*$|release_guard=$release_guard|" \
+    -e "s|^verification_root=.*$|verification_root=$verification_root|" \
     -e "s|^exec 9>/run/lock/simple-life-deploy.lock$|exec 9>\"$test_root/lock\"|" \
     -e "s|/etc/systemd/system/|$test_root/systemd/|g" \
     -e "s|/usr/sbin/nginx|$test_root/bin/nginx|g" \
@@ -115,6 +119,7 @@ MOCK_INSTALL
 if test "$1" = -c && test "$2" = %u; then printf '0\n'; exit; fi
 if test "$1" = -c && test "$2" = %a; then
   if test "${@: -1}" = "$FIXTURE_ROOT/bin/release-guard"; then printf '755\n';
+  elif test "${@: -1}" = "$FIXTURE_ROOT/etc/site-verification"; then printf '700\n';
   else printf '600\n'; fi
   exit
 fi
@@ -165,9 +170,13 @@ MOCK_SYSTEMCTL
   fi
 
   if test "$kind" = ordinary; then
+    cmp -s "$verification_root/baidu_verify_codeva-Fixture123.html" \
+      "$app_root/portal/baidu_verify_codeva-Fixture123.html" || fail 'ordinary deploy lost site verification'
     cmp -s "$environment_file" "$test_root/expected-old-env" || fail 'ordinary deploy changed environment'
     test ! -e "$current_manifest" || fail 'ordinary deploy created a manifest'
   elif test "$kind" = approved; then
+    cmp -s "$verification_root/baidu_verify_codeva-Fixture123.html" \
+      "$app_root/portal/baidu_verify_codeva-Fixture123.html" || fail 'approved release lost site verification'
     grep -Fxq 'PET_RELEASE_VERSION=9.9.9' "$environment_file" || fail 'approved release did not switch environment'
     grep -Fxq 'ALIPAY_TEST_SECRET=synthetic-only' "$environment_file" || fail 'approved release changed other settings'
     test -f "$current_manifest" && test ! -e "$approved_manifest" || fail 'approved manifest was not consumed'
@@ -192,6 +201,8 @@ MOCK_SYSTEMCTL
       test -f "$test_root/reached-manifest-switch" || fail 'manifest failure point was not reached'
     fi
     cmp -s "$environment_file" "$test_root/expected-old-env" || fail "$name did not restore environment"
+    cmp -s "$verification_root/baidu_verify_codeva-Fixture123.html" \
+      "$app_root/portal/baidu_verify_codeva-Fixture123.html" || fail "$name lost site verification on rollback"
     grep -Fxq 'old jar' "$app_root/app.jar" || fail "$name did not restore app"
     grep -Fq '2.12.15' "$app_root/portal/index.html" || fail "$name did not restore portal"
     test ! -e "$current_manifest" || fail "$name left the candidate manifest active"
