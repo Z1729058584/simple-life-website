@@ -160,14 +160,14 @@ function renderCommerce(commerce) {
     ? '02 / OWNED' : commerce.paymentAvailable ? '02 / AVAILABLE' : '02 / COMING SOON';
   $('ai-balance').textContent = `本月免费剩余 ${commerce.freeRemaining}/${commerce.monthlyFreeTotal} 次 · 加购剩余 ${commerce.paidCredits} 次${commerce.aiAvailable ? '' : ' · 平台 AI 当前不可用，已购次数保留'}`;
   $('buy-skin').disabled = claimedPet && (!commerce.paymentAvailable || commerce.skinOwned);
-  $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '支付尚未开通';
+  $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '当前账号暂不可购买';
   $('buy-ai').disabled = !commerce.aiPaymentAvailable;
   $('buy-ai').textContent = commerce.aiPaymentAvailable
     ? commerce.aiAvailable
       ? commerce.orders.some(order => order.productId === 'ai-100' && order.status === 'PAID')
         ? '支付宝 ¥10 再加购 100 次' : '支付宝 ¥10 加购 100 次'
       : '支付宝 ¥10 加购 100 次（次数保留，服务恢复后使用）'
-    : '暂未开放购买';
+    : '当前账号暂不可购买';
   $('buy-ai').parentElement.querySelector('.item-index').textContent = commerce.aiPaymentAvailable ? '03 / AVAILABLE' : '03 / UNAVAILABLE';
 }
 async function claimPet() {
