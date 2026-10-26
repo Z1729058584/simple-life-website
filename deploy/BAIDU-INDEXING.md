@@ -6,7 +6,7 @@
 
 2026-10-26：用户提供百度文件验证原件。原件为 32 字节，SHA-256 为 `5e14adc56235e619a7cb56f78a25ec48f7645ac7ed6bcadffbe17d892391059b`。经用户批准，通过 Workbench 将原件安装到线上 `portal/` 根目录，同时保留 root 所有、权限 600 的副本于 `/etc/simple-life/site-verification/`。公网 HTTPS 返回 200，字节数和 SHA-256 与原件一致；百度搜索资源平台随后显示该 HTTPS 站点“验证成功”。手动提交 3 条公开页面链接由用户报告完成，未独立取得提交回执。平台 sitemap 栏在验证当天显示配额 0，暂不能提交站点地图。
 
-`deploy-from-runner.sh` 的下一版会从 root 所有、权限 700 的私有目录携带百度验证文件到每次新发布的 `portal/`，避免自动部署替换静态目录后丢失验证状态。此脚本当前只在本地审阅，服务器上的特权部署脚本尚未更新；在它获批安装前，每次网站部署后都要核对验证 URL 是否仍返回上述哈希，必要时从私有副本恢复。验证文件内容和站长平台推送密钥不进入 Git。
+2026-10-26 的 2.19.10 网站部署已安装更新后的 `deploy-from-runner.sh`：它从 root 所有、权限 700 的私有目录携带百度验证文件到每次新发布的 `portal/`。部署后，公开验证 URL 仍返回 200、32 字节及上述哈希。以后部署仍应复核该 URL；验证文件内容和站长平台推送密钥不进入 Git。
 
 部署后检查：
 
@@ -15,3 +15,7 @@
 3. 在“资源提交 → 普通收录”核对用户本次手动提交的反馈；待 sitemap 配额开放后提交 sitemap 地址。记录提交日期、抓取诊断和索引量；不要把站长平台令牌写入仓库。
 
 百度官方说明：链接提交可帮助爬虫发现页面，但[不保证收录](https://ziyuan.baidu.com/college/courseinfo?id=267&page=2)。
+
+## Google 收录
+
+当前没有 Google Search Console 的站点验证或索引报告可供核对，不能根据百度验证成功推断 Google 已收录。Google 可从公开的 `robots.txt`、`sitemap.xml` 和页面链接发现网站，但抓取与收录仍需分别检查。站点所有者可在 [Google Search Console](https://search.google.com/search-console/about) 添加并验证 `https://simplelifesimplelove.net.cn/`，提交 `https://simplelifesimplelove.net.cn/sitemap.xml`，再用“网址检查”查看首页、手册和领取页的索引状态；认证或 DNS 验证应由站点所有者完成。Google [说明](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)：提交站点地图或请求抓取不保证即时或最终收录。
