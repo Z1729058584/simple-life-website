@@ -42,7 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DesktopContractHttpTest {
     private static final Path TEMP_DIR;
     private static final Path PACKAGE;
+    private static final Path WEBSITE_PACKAGE;
     private static final String EXPECTED_SHA256;
+    private static final String WEBSITE_SHA256;
     private static final long EXPECTED_BYTES;
     private static final String VERSION = System.getProperty("joint.version", "2.18.1");
 
@@ -68,6 +70,10 @@ class DesktopContractHttpTest {
                     throw new IllegalArgumentException("joint.sha256 must be the expected release SHA-256");
                 }
             }
+            WEBSITE_PACKAGE = TEMP_DIR.resolve("XiaoQiangPet-Setup-" + VERSION + ".zip");
+            WEBSITE_PACKAGE.toFile().deleteOnExit();
+            Files.write(WEBSITE_PACKAGE, new byte[] {'P', 'K', 3, 4, 5});
+            WEBSITE_SHA256 = sha256(WEBSITE_PACKAGE);
         } catch (Exception ex) {
             throw new ExceptionInInitializerError(ex);
         }
@@ -78,8 +84,10 @@ class DesktopContractHttpTest {
         registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + TEMP_DIR.resolve("test.db"));
         registry.add("app.jwt-secret", () -> "desktop-contract-" + TEMP_DIR.getFileName());
         registry.add("app.pet-download-file", () -> PACKAGE.toString());
+        registry.add("app.pet-website-download-file", () -> WEBSITE_PACKAGE.toString());
         registry.add("app.pet-release-version", () -> VERSION);
         registry.add("app.pet-release-sha256", () -> EXPECTED_SHA256);
+        registry.add("app.pet-website-release-sha256", () -> WEBSITE_SHA256);
         registry.add("app.pet-release-notes", () -> "Desktop contract test");
     }
 
@@ -247,6 +255,23 @@ class DesktopContractHttpTest {
         assertEquals(403, request("GET", "/api/desktop/release", null, device.token(), null).statusCode());
         assertEquals(403, request("POST", "/api/desktop/release-ticket", null, device.token(), null)
             .statusCode());
+    }
+
+    @Test
+    void websiteTicketStreamsZipWhileUpdaterKeepsExe() throws Exception {
+        Account owner = register();
+        claim(owner);
+        String url = body(request("POST", "/api/pets/download-ticket", owner.jwt(), null, null))
+            .get("url").asText();
+        HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(uri(url)).GET().build(),
+            HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, response.statusCode());
+        assertEquals("application/zip", response.headers().firstValue("content-type").orElseThrow());
+        assertTrue(response.headers().firstValue("content-disposition").orElseThrow()
+            .contains(WEBSITE_PACKAGE.getFileName().toString()));
+        assertEquals(WEBSITE_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            .digest(response.body())));
+        assertEquals(403, request("GET", url + "changed", null, null, null).statusCode());
     }
 
     private Account register() throws Exception {

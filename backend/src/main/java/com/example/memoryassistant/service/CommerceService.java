@@ -86,7 +86,8 @@ public class CommerceService {
     @Transactional
     public Checkout createOrder(String userId, String productId) {
         if (!SKIN.equals(productId) && !AI_100.equals(productId)) throw new IllegalArgumentException("商品不存在");
-        if (!paymentAvailable(userId)) throw new IllegalArgumentException("支付宝支付尚未开通，请稍后再试");
+        if (!paymentAvailable(userId)) throw new IllegalArgumentException(
+            alipay.ready() ? "当前账号暂不可购买" : "支付服务暂不可用，请稍后再试");
         if (AI_100.equals(productId) && (!deepSeek.isAvailable() || !aiAccess.allowed(userId))) {
             throw new IllegalArgumentException("平台 AI 当前不可用，暂不能购买次数");
         }

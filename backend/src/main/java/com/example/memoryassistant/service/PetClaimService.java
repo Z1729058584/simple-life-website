@@ -28,11 +28,21 @@ public class PetClaimService {
     private final Algorithm algorithm;
     private final JWTVerifier downloadVerifier;
     private final String issuer;
-    private final Path archive;
+    private final Artifact desktop;
+    private final Artifact website;
     private final String releaseVersion;
-    private final String releaseSha256;
     private final String releaseNotes;
-    private volatile ReleaseCache releaseCache;
+
+    private static final class Artifact {
+        private final Path path;
+        private final String sha256;
+        private volatile ReleaseCache cache;
+
+        private Artifact(String path, String sha256) {
+            this.path = Path.of(path).toAbsolutePath().normalize();
+            this.sha256 = sha256;
+        }
+    }
 
     public PetClaimService(PetClaimRepository claims, AppProperties properties) {
         this.claims = claims;
@@ -40,9 +50,16 @@ public class PetClaimService {
         this.issuer = properties.getAppName();
         this.downloadVerifier = JWT.require(algorithm).withIssuer(issuer)
             .withClaim("purpose", "pet-download").build();
-        this.archive = Path.of(properties.getPetDownloadFile()).toAbsolutePath().normalize();
+        this.desktop = new Artifact(properties.getPetDownloadFile(), properties.getPetReleaseSha256());
+        String websiteFile = properties.getPetWebsiteDownloadFile();
+        String websiteSha = properties.getPetWebsiteReleaseSha256();
+        boolean hasWebsiteFile = websiteFile != null && !websiteFile.isBlank();
+        boolean hasWebsiteSha = websiteSha != null && !websiteSha.isBlank();
+        if (hasWebsiteFile != hasWebsiteSha) {
+            throw new IllegalStateException("网站桌宠下载文件与校验值必须同时配置");
+        }
+        this.website = hasWebsiteFile ? new Artifact(websiteFile, websiteSha) : desktop;
         this.releaseVersion = properties.getPetReleaseVersion();
-        this.releaseSha256 = properties.getPetReleaseSha256();
         this.releaseNotes = properties.getPetReleaseNotes();
     }
 
@@ -52,29 +69,37 @@ public class PetClaimService {
     private record ReleaseCache(long bytes, FileTime modified, Release release) {}
 
     public Release release() {
-        requireArchive();
+        return verify(desktop);
+    }
+
+    public Release websiteRelease() {
+        return verify(website);
+    }
+
+    private Release verify(Artifact artifact) {
+        requireArchive(artifact.path);
         if (releaseVersion == null || !releaseVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")
-            || releaseSha256 == null || !releaseSha256.matches("[0-9a-fA-F]{64}")) {
+            || artifact.sha256 == null || !artifact.sha256.matches("[0-9a-fA-F]{64}")) {
             throw new IllegalStateException("桌宠版本信息未正确配置");
         }
         try {
-            long bytes = Files.size(archive);
-            FileTime modified = Files.getLastModifiedTime(archive);
-            ReleaseCache cached = releaseCache;
+            long bytes = Files.size(artifact.path);
+            FileTime modified = Files.getLastModifiedTime(artifact.path);
+            ReleaseCache cached = artifact.cache;
             if (cached != null && cached.bytes() == bytes && cached.modified().equals(modified)) return cached.release();
-            synchronized (this) {
-                cached = releaseCache;
+            synchronized (artifact) {
+                cached = artifact.cache;
                 if (cached != null && cached.bytes() == bytes && cached.modified().equals(modified)) return cached.release();
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                try (DigestInputStream input = new DigestInputStream(Files.newInputStream(archive), digest)) {
+                try (DigestInputStream input = new DigestInputStream(Files.newInputStream(artifact.path), digest)) {
                     input.transferTo(java.io.OutputStream.nullOutputStream());
                 }
                 String actual = HexFormat.of().formatHex(digest.digest());
-                if (!actual.equalsIgnoreCase(releaseSha256)) throw new IllegalStateException("桌宠安装包校验失败，暂停发布");
-                if (Files.size(archive) != bytes || !Files.getLastModifiedTime(archive).equals(modified))
+                if (!actual.equalsIgnoreCase(artifact.sha256)) throw new IllegalStateException("桌宠安装包校验失败，暂停发布");
+                if (Files.size(artifact.path) != bytes || !Files.getLastModifiedTime(artifact.path).equals(modified))
                     throw new IllegalStateException("桌宠安装包在校验期间发生变化，请重试");
-                Release verified = new Release(releaseVersion, fileName(), bytes, actual, releaseNotes);
-                releaseCache = new ReleaseCache(bytes, modified, verified);
+                Release verified = new Release(releaseVersion, artifact.path.getFileName().toString(), bytes, actual, releaseNotes);
+                artifact.cache = new ReleaseCache(bytes, modified, verified);
                 return verified;
             }
         } catch (java.io.IOException | NoSuchAlgorithmException ex) {
@@ -83,7 +108,7 @@ public class PetClaimService {
     }
 
     public String fileName() {
-        return archive.getFileName().toString();
+        return desktop.path.getFileName().toString();
     }
 
     public boolean isZip() {
@@ -105,11 +130,20 @@ public class PetClaimService {
     }
 
     public DownloadTicket ticket(String userId) {
+        return ticket(userId, "website", website);
+    }
+
+    public DownloadTicket desktopTicket(String userId) {
+        return ticket(userId, "desktop", desktop);
+    }
+
+    private DownloadTicket ticket(String userId, String channel, Artifact artifact) {
         requireClaim(userId);
-        Release release = release();
+        Release release = verify(artifact);
         Instant now = Instant.now();
         String value = JWT.create().withIssuer(issuer).withSubject(userId)
             .withClaim("purpose", "pet-download")
+            .withClaim("channel", channel)
             .withClaim("releaseSha256", release.sha256())
             .withIssuedAt(now).withExpiresAt(now.plus(15, ChronoUnit.MINUTES))
             .sign(algorithm);
@@ -119,10 +153,12 @@ public class PetClaimService {
     public Path download(String ticket) {
         String userId;
         String ticketSha256;
+        String channel;
         try {
             var verified = downloadVerifier.verify(ticket);
             userId = verified.getSubject();
             ticketSha256 = verified.getClaim("releaseSha256").asString();
+            channel = verified.getClaim("channel").asString();
         } catch (JWTVerificationException | IllegalArgumentException ex) {
             throw new AccessDeniedException("下载链接已失效，请返回领取页重试");
         }
@@ -130,10 +166,14 @@ public class PetClaimService {
             throw new AccessDeniedException("下载链接已失效，请返回领取页重试");
         }
         requireClaim(userId);
-        if (!ticketSha256.equals(release().sha256())) {
+        Artifact artifact = "website".equals(channel) ? website : desktop;
+        if (channel != null && !"website".equals(channel) && !"desktop".equals(channel)) {
+            throw new AccessDeniedException("下载链接已失效，请返回领取页重试");
+        }
+        if (!ticketSha256.equals(verify(artifact).sha256())) {
             throw new AccessDeniedException("桌宠版本已更新，请重新获取下载链接");
         }
-        return archive;
+        return artifact.path;
     }
 
     private void requireClaim(String userId) {
@@ -142,7 +182,7 @@ public class PetClaimService {
         }
     }
 
-    private void requireArchive() {
+    private void requireArchive(Path archive) {
         if (!Files.isRegularFile(archive) || !Files.isReadable(archive)) {
             throw new IllegalStateException("桌宠安装包暂不可用");
         }

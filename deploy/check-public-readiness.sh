@@ -18,6 +18,8 @@ environment_file=/etc/simple-life/api.env
 release_file=$(sed -n 's/^PET_DOWNLOAD_FILE=//p' "$environment_file" | tail -n 1)
 release_version=$(sed -n 's/^PET_RELEASE_VERSION=//p' "$environment_file" | tail -n 1)
 release_sha=$(sed -n 's/^PET_RELEASE_SHA256=//p' "$environment_file" | tail -n 1)
+website_release_file=$(sed -n 's/^PET_WEBSITE_DOWNLOAD_FILE=//p' "$environment_file" | tail -n 1)
+website_release_sha=$(sed -n 's/^PET_WEBSITE_RELEASE_SHA256=//p' "$environment_file" | tail -n 1)
 if test -z "$release_file" && test -z "$release_version" && test -z "$release_sha"; then
   release_file="$site_root/downloads/XiaoQiangPet-v2.12.15-windows-x64.zip"
   release_version=2.12.15
@@ -46,6 +48,27 @@ runuser -u simplelife -- test -r "$resolved_release" || \
 actual_sha=$(sha256sum -- "$resolved_release")
 actual_sha=${actual_sha%% *}
 test "${actual_sha,,}" = "${release_sha,,}" || fail 'the gated desktop package SHA-256 does not match configuration.'
+if test -n "$website_release_file" || test -n "$website_release_sha"; then
+  test -n "$website_release_file" && test -n "$website_release_sha" || \
+    fail 'website download file and SHA-256 must be set together.'
+  website_release_file=${website_release_file#\"}
+  website_release_file=${website_release_file%\"}
+  website_release_sha=${website_release_sha#\"}
+  website_release_sha=${website_release_sha%\"}
+  [[ "$website_release_sha" =~ ^[0-9a-fA-F]{64}$ ]] || fail 'website package SHA-256 is invalid.'
+  resolved_website_release=$(realpath -e -- "$website_release_file") || fail 'website package is missing.'
+  case "$resolved_website_release" in
+    "$site_root/downloads/"*) ;;
+    *) fail 'website package must stay under the protected downloads directory.' ;;
+  esac
+  test -f "$resolved_website_release" && test -s "$resolved_website_release" || fail 'website package is empty.'
+  runuser -u simplelife -- test -r "$resolved_website_release" || fail 'API cannot read website package.'
+  website_actual_sha=$(sha256sum -- "$resolved_website_release")
+  website_actual_sha=${website_actual_sha%% *}
+  test "${website_actual_sha,,}" = "${website_release_sha,,}" || fail 'website package checksum differs.'
+else
+  website_release_sha=$release_sha
+fi
 current_manifest=/etc/simple-life/pet-release.current
 if test -e "$current_manifest" || test -L "$current_manifest"; then
   test -f "$current_manifest" && test ! -L "$current_manifest" && \
@@ -61,8 +84,8 @@ if test -e "$current_manifest" || test -L "$current_manifest"; then
 fi
 grep -Fq "$release_version" "$site_root/portal/claim.html" || \
   fail 'the claim page does not show the configured desktop version.'
-grep -Fiq "$release_sha" "$site_root/portal/claim.html" || \
-  fail 'the claim page does not show the configured desktop SHA-256.'
+grep -Fiq "$website_release_sha" "$site_root/portal/claim.html" || \
+  fail 'the claim page does not show the configured website SHA-256.'
 
 for page in index.html home.html register.html claim.html manual.html; do
   page_path="$site_root/portal/$page"

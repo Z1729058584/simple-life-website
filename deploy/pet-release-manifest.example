@@ -8,3 +8,8 @@ PET_RELEASE_BYTES=<exact-byte-count>
 PET_RELEASE_SHA256=<64-character-sha256>
 PET_DOWNLOAD_FILE=/opt/simple-life/downloads/<final-windows-package.exe>
 PET_RELEASE_NOTES=<reviewed-release-notes>
+# Optional: supply all four when the website should serve a ZIP while desktop updates keep the EXE above.
+# PET_WEBSITE_RELEASE_FILE_NAME=<final-windows-package.zip>
+# PET_WEBSITE_RELEASE_BYTES=<exact-byte-count>
+# PET_WEBSITE_RELEASE_SHA256=<64-character-sha256>
+# PET_WEBSITE_DOWNLOAD_FILE=/opt/simple-life/downloads/<final-windows-package.zip>

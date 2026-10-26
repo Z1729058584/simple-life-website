@@ -46,11 +46,12 @@ public class PetClaimController {
     public ResponseEntity<Resource> download(@RequestParam String ticket) throws IOException {
         Path archive = claims.download(ticket);
         return ResponseEntity.ok()
-            .contentType(claims.isZip() ? MediaType.parseMediaType("application/zip") : MediaType.APPLICATION_OCTET_STREAM)
+            .contentType(archive.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")
+                ? MediaType.parseMediaType("application/zip") : MediaType.APPLICATION_OCTET_STREAM)
             .contentLength(Files.size(archive))
             .cacheControl(CacheControl.noStore())
             .header(HttpHeaders.CONTENT_DISPOSITION,
-                ContentDisposition.attachment().filename(claims.fileName()).build().toString())
+                ContentDisposition.attachment().filename(archive.getFileName().toString()).build().toString())
             .header("X-Content-Type-Options", "nosniff")
             .body(new FileSystemResource(archive));
     }

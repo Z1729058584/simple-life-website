@@ -1,0 +1,24 @@
+{
+  "version": "2.19.12",
+  "status": "LOCAL_ACCEPTED_PENDING_PUBLIC_APPROVAL",
+  "desktop": {
+    "fileName": "XiaoQiangPet-Setup-2.19.12.exe",
+    "bytes": 179058839,
+    "sha256": "f7d9027ed317b3a2ac9afa7bd7bdabf47d8cfc50a65e9df069dc21ec47c3a6ca",
+    "localPackage": "D:\\outputs\\小强桌宠-v2.19.12-最终命名待发布包\\XiaoQiangPet-Setup-2.19.12.exe",
+    "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.12.exe"
+  },
+  "website": {
+    "fileName": "XiaoQiangPet-Setup-2.19.12.zip",
+    "bytes": 179060658,
+    "sha256": "62eec83ccc1f9098052dd1e9ae0eed69c888707bbb817ccdb3160069448f0752",
+    "localPackage": "D:\\outputs\\小强桌宠-v2.19.12-最终命名待发布包\\XiaoQiangPet-Setup-2.19.12.zip",
+    "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.12.zip"
+  },
+  "acceptance": {
+    "localUpgrade": "passed: 501 installed files, 533 backed-up files, 27 prelaunch data files unchanged",
+    "interface": "user confirmed task entry removed, plans and saved chat intact, messages selectable and copyable",
+    "codeSigning": "unsigned; ZIP does not guarantee removal of SmartScreen warnings",
+    "codex": "experimental integration remains disabled in public build"
+  }
+}

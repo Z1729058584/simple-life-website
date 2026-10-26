@@ -96,7 +96,7 @@ public class DesktopSyncController {
     @PostMapping("/release-ticket")
     public ResponseEntity<PetClaimService.DownloadTicket> releaseTicket(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(claims.ticket(devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE)));
+            .body(claims.desktopTicket(devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE)));
     }
 
     @GetMapping("/entitlements")

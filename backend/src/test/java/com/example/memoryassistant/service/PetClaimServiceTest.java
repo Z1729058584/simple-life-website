@@ -84,4 +84,23 @@ class PetClaimServiceTest {
         PetClaimService upgraded = service(next, "9f75f952db3a26e639bb80045842ea59b85db57177235ab00b659316414a301d");
         assertThrows(AccessDeniedException.class, () -> upgraded.download(ticket));
     }
+
+    @Test void websiteAndDesktopTicketsSelectTheirOwnVerifiedFiles() throws Exception {
+        Path exe = Files.write(temporary.resolve("pet.exe"), new byte[]{'P', 'K'});
+        Path zip = Files.write(temporary.resolve("pet.zip"), new byte[]{'M', 'Z', 1});
+        AppProperties properties = new AppProperties();
+        properties.setJwtSecret("unit-test-secret");
+        properties.setPetDownloadFile(exe.toString());
+        properties.setPetReleaseSha256("fcab7fcc2b4cffd9bb45003bfc2e468a04ef6f77ca8200a7341f027631584d25");
+        properties.setPetWebsiteDownloadFile(zip.toString());
+        properties.setPetWebsiteReleaseSha256("9f75f952db3a26e639bb80045842ea59b85db57177235ab00b659316414a301d");
+        PetClaimService claims = new PetClaimService(repository, properties);
+        when(repository.existsById("owner")).thenReturn(true);
+        String websiteTicket = claims.ticket("owner").url().split("ticket=")[1];
+        String desktopTicket = claims.desktopTicket("owner").url().split("ticket=")[1];
+        assertEquals(zip.toAbsolutePath(), claims.download(websiteTicket));
+        assertEquals(exe.toAbsolutePath(), claims.download(desktopTicket));
+        assertEquals("pet.exe", claims.release().fileName());
+        assertEquals("pet.zip", claims.websiteRelease().fileName());
+    }
 }

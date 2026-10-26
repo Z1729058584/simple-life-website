@@ -85,8 +85,36 @@ expect_failure verify "$fixture/approved" "$revision" "$fixture/api.env.next" \
 sed -i "s/pet-release-sha256\" content=\"$(printf '0%.0s' {1..64})/pet-release-sha256\" content=\"$sha/" \
   "$fixture/portal/claim.html"
 
+website_package="$fixture/downloads/XiaoQiangPet-Setup-9.9.9.zip"
+printf 'PKwebsite-fixture-9.9.9' >"$website_package"
+website_bytes=$(stat -c %s "$website_package")
+website_sha=$(sha256sum "$website_package")
+website_sha=${website_sha%% *}
+cp "$fixture/approved" "$fixture/approved-dual"
+printf 'PET_WEBSITE_RELEASE_FILE_NAME=XiaoQiangPet-Setup-9.9.9.zip\nPET_WEBSITE_RELEASE_BYTES=%s\nPET_WEBSITE_RELEASE_SHA256=%s\nPET_WEBSITE_DOWNLOAD_FILE=%s\n' \
+  "$website_bytes" "$website_sha" "$website_package" >>"$fixture/approved-dual"
+sed -i "s/pet-release-filename\" content=\"XiaoQiangPet-Setup-9.9.9.exe/pet-release-filename\" content=\"XiaoQiangPet-Setup-9.9.9.zip/" \
+  "$fixture/portal/claim.html"
+sed -i "s/pet-release-bytes\" content=\"$bytes/pet-release-bytes\" content=\"$website_bytes/" \
+  "$fixture/portal/claim.html"
+sed -i "s/pet-release-sha256\" content=\"$sha/pet-release-sha256\" content=\"$website_sha/" \
+  "$fixture/portal/claim.html"
+bash "$guard" stage "$fixture/approved-dual" "$revision" "$fixture/api.env" \
+  "$fixture/portal" "$fixture/downloads" - "$fixture/api.env.dual"
+bash "$guard" verify "$fixture/approved-dual" "$revision" "$fixture/api.env.dual" \
+  "$fixture/portal" "$fixture/downloads" -
+grep -Fxq "PET_DOWNLOAD_FILE=$package" "$fixture/api.env.dual"
+grep -Fxq "PET_WEBSITE_DOWNLOAD_FILE=$website_package" "$fixture/api.env.dual"
+printf 'changed' >>"$website_package"
+expect_failure verify "$fixture/approved-dual" "$revision" "$fixture/api.env.dual" \
+  "$fixture/portal" "$fixture/downloads" -
+printf 'PKwebsite-fixture-9.9.9' >"$website_package"
+sed '/^PET_WEBSITE_RELEASE_SHA256=/d' "$fixture/approved-dual" >"$fixture/incomplete-dual"
+expect_failure verify "$fixture/incomplete-dual" "$revision" "$fixture/api.env.dual" \
+  "$fixture/portal" "$fixture/downloads" -
+
 sed -i 's/PET_RELEASE_VERSION=9.9.9/PET_RELEASE_VERSION=9.9.8/' "$fixture/api.env.next"
 expect_failure verify "$fixture/approved" "$revision" "$fixture/api.env.next" \
   "$fixture/portal" "$fixture/downloads" -
 
-printf 'Release guard self-test passed (success and nine rejection paths).\n'
+printf 'Release guard self-test passed (single and dual package paths).\n'
