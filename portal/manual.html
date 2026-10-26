@@ -1,1 +1,54 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小强桌宠操作手册 · 简单生活简单爱</title><meta name="description" content="小强桌宠 Windows 版操作手册：启动与退出、互动、换肤、聊天、五子棋及《秘密生活》故事指南。"><link rel="canonical" href="https://simplelifesimplelove.net.cn/manual.html"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/redesign.css"></head><body><header><a class="brand" href="/">简单生活简单爱</a><nav><a href="/#pets">桌宠</a><a href="/#story">游戏简介</a><a href="/">返回首页</a></nav></header><main class="section doc"><p class="eyebrow">小强桌宠 / 操作手册</p><h1>从第一次见面，到每天陪伴。</h1><p>适用 Windows 10 / 11 x64。日常操作参考 2.8.0 使用说明；换肤与后空翻补充自 2.11.0 / Agent v0.8；游戏参考《秘密生活》v0.12。菜单可能因版本略有不同。</p><h2>01 · 启动与退出</h2><p>单文件版直接运行 XiaoQiangPet.exe，无需另装 .NET。首次启动跟随向导设置名字、称呼、性格和安静时段。升级前先从托盘退出旧版。</p><p>双击托盘图标可显示或隐藏宠物。关闭窗口后可能仍留在托盘，右键宠物或托盘选择“退出”才会完全关闭。</p><h2>02 · 常用操作</h2><ul><li>单击宠物：摸头，连续摸头会有不同反馈。</li><li>双击宠物：一起玩耍。</li><li>按住拖动：移动到喜欢的位置。</li><li>右键宠物：聊天、喂食、睡觉、换肤、设置与退出等。</li></ul><h2>03 · 换肤与后空翻</h2><p>右键宠物或托盘 → 换肤 → 橘绒长毛猫。选中后可从右键菜单触发后空翻；玩耍也可能自动触发，自动动作受精力和两分钟冷却限制。</p><img src="/assets/pet-backflip.gif" width="256" height="256" alt="长毛猫后空翻动画"><h2>04 · AI 聊天与语音</h2><p>进入“设置 → 聊天”，填写自己的 DeepSeek API Key，再点击“测试连接”。需要网络和可用额度，调用可能收费。不要分享密钥截图。</p><p>语音依赖 Windows 中文语音组件与麦克风。无法识别时检查输入设备和中文语音包，也可以使用文字输入。</p><h2>05 · 五子棋</h2><p>右键选择“和小强下五子棋”。你执黑先下，小强执白。支持重开和悔一步，悔一步会撤销你和小强最近的一组落子。</p><h2>06 · 小强的秘密生活</h2><p>独立便携版运行 Start-Story.cmd，先退出旧游戏，避免多版本同时写入存档。Agent v0.6 起，游戏打开后可通过 Agent 中心返回小窝、打开地图、查看回忆册、重温铃铛和雨夜。</p><ol><li>寻找铃铛：鼠标移到场景物品上查看提示，按线索探索。</li><li>雨夜：开灯、开门迎接、照顾小强，最后记下这一晚。</li><li>照顾包括擦拭三次、展开并翻看纸条、窗边陪伴；三类互动顺序自由选择。</li><li>首次完成的有效互动决定分支，全部完成后才能收尾。</li><li>结局后可继续日常互动、休息和唤醒。重温不改写原结局，也不会重复发奖。</li></ol><h2>07 · 存档与常见问题</h2><p>存档沿用 <code>%LOCALAPPDATA%\XiaoQiangPet</code>。升级前建议备份目录，勿同时运行多个版本。设置了 <code>XIAOQIANG_DATA_DIR</code> 时以指定目录为准。</p><p>看不到宠物时检查系统托盘；不想被打扰时设置安静时段或静音。程序未签名时可能出现系统提示，请确认文件来源。</p><a class="text-link" href="/">← 返回首页</a></main><footer><span>简单生活简单爱</span><a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>小强桌宠操作手册 · 简单生活简单爱</title>
+  <meta name="description" content="小强桌宠 Windows 版操作手册：安装升级、网站账号、聊天与额度、计划清单、换肤及《秘密生活》。">
+  <link rel="canonical" href="https://simplelifesimplelove.net.cn/manual.html">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/redesign.css">
+</head>
+<body>
+  <header><a class="brand" href="/">简单生活简单爱</a><nav><a href="/#pets">桌宠</a><a href="/#story">游戏简介</a><a href="/">返回首页</a></nav></header>
+  <main class="section doc">
+    <p class="eyebrow">小强桌宠 / 操作手册</p>
+    <h1>从第一次见面，到每天陪伴。</h1>
+    <p>适用 Windows 10 / 11 x64。以下步骤对应桌宠 2.19.10；平台 AI 与购买目前只向测试账号开放，其他账号可先使用日常陪伴、计划和游戏。</p>
+
+    <h2>01 · 安装、升级与退出</h2>
+    <p>从<a href="/claim.html">领取页</a>登录并免费领取小强后，下载 Windows 安装包并运行。覆盖升级前，请从桌宠或系统托盘菜单正常选择“退出”，关闭相关游戏窗口；安装时保留现有数据。</p>
+    <p>双击托盘图标可显示或隐藏宠物。关闭普通窗口后，桌宠可能仍在托盘运行；选择“退出”才会完全关闭。程序未签名时，Windows 可能显示来源提示，请核对领取页的文件名与 SHA-256。</p>
+
+    <h2>02 · 日常互动</h2>
+    <ul><li>单击宠物摸头，双击一起玩耍。</li><li>按住宠物拖动到喜欢的位置。</li><li>右键宠物或托盘图标，打开聊天、计划、换肤、五子棋和设置等入口。</li></ul>
+    <p>宠物在走动或靠近弹窗时，弹窗按钮仍应能够点击；若遇到无法点击的情况，请记下当时打开的窗口和宠物位置。</p>
+
+    <h2>03 · 网站账号与宠物名字</h2>
+    <p>在宠物本体上右键，打开“我的额度”窗口登录网站账号。宠物名字统一在<a href="/home.html#profile">网站小家</a>修改并保存，桌宠会读取该名字；客户端不提供第二处改名入口。</p>
+    <p>已购买的橘绒长毛猫皮肤绑定网站账号。登录后在换肤菜单查看权益；购买入口和余额在网站小家，不在桌宠中付款。</p>
+
+    <h2>04 · 平台文字聊天</h2>
+    <p>在聊天窗口主动发送文字时才会请求平台 AI。聊天窗口不显示额度信息；免费与加购余额只在宠物右键“我的额度”或网站小家查看。目前每月免费 20 次，成功回复才扣次。加购为 ¥10 / 100 次，支持重复加购，但现阶段只向测试账号开放。</p>
+    <p>需要查询较新的信息时，可为本条消息勾选“联网查询”；回复会附可用来源。联网服务不可用时，界面应说明原因，失败不会扣除聊天次数。点击“去充值”会打开<a href="/home.html#ai-service">网站 AI 服务页</a>。</p>
+    <p>聊天不要求在桌宠设置中填写自己的 DeepSeek 密钥。不要把网站密码、配对码或支付密码写入聊天消息。</p>
+
+    <h2>05 · 日常计划</h2>
+    <p>在计划窗口写下要做的事并保存。点击计划即可标记完成或恢复未完成，完成项会显示对应样式。导出 CSV 包含计划列表及每项完成状态；历史计划仍保留。</p>
+
+    <h2>06 · 换肤、五子棋与语音</h2>
+    <p>右键宠物或托盘 → 换肤 → 橘绒长毛猫。选中后可从右键菜单触发后空翻；玩耍也可能自动触发，自动动作受精力和冷却限制。</p>
+    <img src="/assets/pet-backflip.gif" width="256" height="256" alt="长毛猫后空翻动画">
+    <p>五子棋中你执黑先下，支持重开和悔一步。语音依赖 Windows 中文语音组件与麦克风；无法识别时检查输入设备和中文语音包，也可以使用文字输入。</p>
+
+    <h2>07 · 小强的秘密生活</h2>
+    <p>独立便携游戏运行 Start-Story.cmd。先退出旧游戏，避免多个版本同时写入存档。游戏中可返回小窝、打开地图、查看回忆册，重温铃铛和雨夜。</p>
+    <ol><li>寻找铃铛：鼠标移到场景物品上查看提示，按线索探索。</li><li>雨夜：开灯、开门迎接、照顾小强，最后记下这一晚。</li><li>照顾包括擦拭、翻看纸条与窗边陪伴；首次完成的有效互动决定分支。</li><li>全部互动完成后才能收尾；重温不会改写原结局。</li></ol>
+
+    <h2>08 · 数据与常见问题</h2>
+    <p>默认数据目录为 <code>%LOCALAPPDATA%\XiaoQiangPet</code>。升级前可自行备份；设置了 <code>XIAOQIANG_DATA_DIR</code> 时以指定目录为准。看不到宠物时先检查系统托盘；不想被打扰时调整安静时段或静音。</p>
+    <a class="text-link" href="/">← 返回首页</a>
+  </main>
+  <footer><span>简单生活简单爱</span><a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer>
+</body>
+</html>

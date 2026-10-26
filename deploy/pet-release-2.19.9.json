@@ -1,0 +1,29 @@
+{
+  "status": "installed-locally-rejected-for-publication",
+  "version": "2.19.9",
+  "fileName": "XiaoQiangPet-Setup-2.19.9.exe",
+  "bytes": 179060874,
+  "sha256": "ee864028b1aefa83bd4f90e8548ecbf460d48f2786168075b7f71947ec301c82",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.9-我的额度候选\\XiaoQiangPet-Setup-2.19.9-PublicReview.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.9.exe",
+  "releaseFileNaming": "Copy the reviewed PublicReview installer bytes under fileName only after final release approval; renaming preserves SHA-256.",
+  "notes": "平台 AI 每月免费 20 次，额度仅在桌宠我的额度主动查看；网站加购与可选联网查询；简洁计划和弹窗点击修复。Codex 实验入口在公开版隐藏并禁用。",
+  "acceptance": {
+    "publicIsolatedChecksPassed": 647,
+    "localUpgrade": "installed; program-and-user-data-hashes-pass; registry-display-version-stale",
+    "physicalWindowAndMultiScreen": "pending-for-this-exact-package",
+    "liveWebSearch": "pending-real-account-acceptance",
+    "uninstallRegistration": "2.19.9 setup log says key written successfully but live display metadata remains at 2.19.8; evidence retained, root cause unresolved",
+    "codexPublicEntry": "hidden-and-disabled",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed-for-this-exact-package"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full separately approved website release commit after d0eb1b98ea1aa343090615110504ae5e3ea75c6c.",
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "candidateIdentity": "D:\\outputs\\小强桌宠-v2.19.9-我的额度候选\\evidence\\candidate-identity.json",
+  "sourceInputInventorySha256": "bf3db508e2e6eeedb3e5480c4e514d5cd0a32a7fd8b1eef3fc38537e7c89d509"
+}

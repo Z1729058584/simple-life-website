@@ -1,0 +1,29 @@
+{
+  "status": "local-acceptance-passed-publication-pending",
+  "version": "2.19.10",
+  "fileName": "XiaoQiangPet-Setup-2.19.10.exe",
+  "bytes": 179059725,
+  "sha256": "9df2e2b34a8a26295a49a0b9b57956b34a9efde56ec3c6429e43cc2b9f1a3e1d",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.10-聊天无额度候选\\XiaoQiangPet-Setup-2.19.10-PublicReview.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.10.exe",
+  "releaseFileNaming": "Copy the reviewed PublicReview installer bytes under fileName only after final release approval; renaming preserves SHA-256.",
+  "notes": "平台 AI 每月免费 20 次；桌宠右键‘我的额度’是唯一桌面入口，聊天窗口无额度相关信息；网站加购与可选联网查询；简洁计划和弹窗点击修复。公开版隐藏并禁用 Codex 实验入口。",
+  "acceptance": {
+    "publicIsolatedChecksPassed": 651,
+    "localUpgrade": "passed: 501 candidate files, 532 backup files and 26 original data files verified; registration is 2.19.10",
+    "physicalWindowAndMultiScreen": "real chat, quota, plan and moving-pet button checks passed on current screen; multi-screen not tested",
+    "liveWebSearch": "pending-real-account-acceptance",
+    "uninstallRegistration": "2.19.10 ssPostInstall and ssDone readbacks matched expected fields; independent post-install export and audit matched; 2.19.9 anomaly root cause remains unknown",
+    "codexPublicEntry": "hidden-and-disabled",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed-for-this-exact-package"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full separately approved website release commit after d0eb1b98ea1aa343090615110504ae5e3ea75c6c.",
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "candidateIdentity": "D:\\outputs\\小强桌宠-v2.19.10-聊天无额度候选\\evidence\\candidate-identity.json",
+  "sourceInputInventorySha256": "02b2efd37507070737241346315878a17f134b39c68b7a2c98e6a204e5914565"
+}

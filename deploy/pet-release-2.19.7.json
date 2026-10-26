@@ -1,0 +1,30 @@
+{
+  "status": "superseded-before-installation-do-not-publish",
+  "version": "2.19.7",
+  "fileName": "XiaoQiangPet-Setup-2.19.7.exe",
+  "bytes": 179060209,
+  "sha256": "4ecad23057608dafa1567e10e2990279260b55132a3d08c68568038007356a24",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.7-公开可审阅候选\\XiaoQiangPet-Setup-2.19.7-PublicReview.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.7.exe",
+  "releaseFileNaming": "The reviewed PublicReview installer bytes will be copied under fileName only after release approval; renaming preserves SHA-256.",
+  "notes": "简化账号与计划，平台 AI 使用网站账号并在网站购买；可选联网搜索；修复弹窗点击；未验收的 Codex 实验入口在公开构建中隐藏并禁用。",
+  "acceptance": {
+    "publicIsolatedChecksPassed": 614,
+    "internalExperimentalChecksPassed": 126,
+    "localUpgrade": "approved backup completed; installer deliberately not run after free-20 and quota-location requirement",
+    "physicalWindowAndMultiScreen": "not-performed-for-this-exact-package",
+    "liveRepeatPurchaseAndWebSearch": "pending-user-interface-and-supplier-acceptance",
+    "codexPublicEntry": "hidden-and-disabled",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed-for-this-exact-package"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full separately approved website release commit.",
+    "installPrivilegedDeployHelpers": true,
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "candidateIdentity": "D:\\outputs\\小强桌宠-v2.19.7-公开可审阅候选\\evidence\\candidate-identity.json",
+  "sourceInputInventorySha256": "96cb46b94229ffae63918790252da3365cf5ae1e180ac1aef2f8f3efd9117f47"
+}

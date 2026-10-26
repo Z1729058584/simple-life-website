@@ -1,0 +1,29 @@
+{
+  "status": "installed-locally-superseded-before-publication",
+  "version": "2.19.8",
+  "fileName": "XiaoQiangPet-Setup-2.19.8.exe",
+  "bytes": 179059298,
+  "sha256": "fecaefe18b474d411f997e07de0db8c887392d73e577b10af91a85c02b6cd253",
+  "signatureStatus": "NotSigned",
+  "localPackage": "D:\\outputs\\小强桌宠-v2.19.8-我的信息额度候选\\XiaoQiangPet-Setup-2.19.8-PublicReview.exe",
+  "productionPackage": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.8.exe",
+  "releaseFileNaming": "The reviewed PublicReview installer bytes will be copied under fileName only after release approval; renaming preserves SHA-256.",
+  "notes": "平台 AI 每月免费 20 次，额度在我的信息主动查看；网站加购与可选联网查询；简洁计划与弹窗点击修复。Codex 实验入口在公开版隐藏并禁用。",
+  "acceptance": {
+    "publicIsolatedChecksPassed": 647,
+    "internalExperimentalChecksPassed": 126,
+    "localUpgrade": "completed-with-preserved-data-and-501-file-audit; stale-windows-display-registration-repaired-after-export",
+    "physicalWindowAndMultiScreen": "quota-window-verified-free-18-of-20-paid-94; chat-plan-multiscreen-pending",
+    "liveWebSearch": "pending-real-account-acceptance",
+    "codexPublicEntry": "hidden-and-disabled",
+    "fullFirstInstallUninstallFailureMatrix": "not-completed-for-this-exact-package"
+  },
+  "deployment": {
+    "websiteRevision": "Use the full separately approved website release commit after d0eb1b98ea1aa343090615110504ae5e3ea75c6c.",
+    "keepAiTestAccountOnly": true,
+    "keepOldPackageForRollback": true,
+    "requiresSeparateGithubPushAndProductionApproval": true
+  },
+  "candidateIdentity": "D:\\outputs\\小强桌宠-v2.19.8-我的信息额度候选\\evidence\\candidate-identity.json",
+  "sourceInputInventorySha256": "ce8f42f3f018888ff79196ec4126f2b68670b3575d4500cb9327fc69898d1845"
+}
