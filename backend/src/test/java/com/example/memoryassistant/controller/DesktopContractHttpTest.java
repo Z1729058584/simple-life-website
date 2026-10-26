@@ -128,6 +128,41 @@ class DesktopContractHttpTest {
         assertEquals(403, request("GET", "/api/desktop/profile", null, null, null).statusCode());
     }
 
+    @Test
+    void memoriesStayWithTheirOwnerAndNeedBothSharingChoices() throws Exception {
+        Account owner = register();
+        Account other = register();
+        Map<String, Object> privateEntry = Map.of("id", "private-entry", "title", "private title",
+            "text", "private memory", "photo", "rain", "shared", false);
+        Map<String, Object> sharedEntry = Map.of("id", "shared-entry", "title", "shared title",
+            "text", "shared memory", "photo", "window", "shared", true);
+        Map<String, Object> home = Map.of("name", "owner pet", "personality", "quiet", "likes", "sun",
+            "published", false, "entries", List.of(privateEntry, sharedEntry));
+        JsonNode saved = body(request("PUT", "/api/pet-home", owner.jwt(), null,
+            Map.of("home", home)));
+        String publicId = saved.get("publicId").asText();
+
+        assertEquals(401, request("GET", "/api/pet-home", null, null, null).statusCode());
+        assertEquals(0, body(request("GET", "/api/pet-home", other.jwt(), null, null))
+            .get("home").get("entries").size());
+        assertEquals(403, request("GET", "/api/public/pet-homes/" + publicId,
+            null, null, null).statusCode());
+
+        JsonNode published = body(request("PUT", "/api/pet-home", owner.jwt(), null,
+            Map.of("version", saved.get("version").asLong(), "home", Map.of(
+                "name", "owner pet", "personality", "quiet", "likes", "sun",
+                "published", true, "entries", List.of(privateEntry, sharedEntry)))));
+        JsonNode publicView = body(request("GET", "/api/public/pet-homes/" + publicId,
+            null, null, null));
+        assertEquals(1, publicView.get("home").get("entries").size());
+        assertEquals("shared-entry", publicView.get("home").get("entries").get(0).get("id").asText());
+        assertFalse(publicView.hasNonNull("version"));
+        assertFalse(publicView.hasNonNull("lastSyncedAt"));
+        assertEquals(2, body(request("GET", "/api/pet-home", owner.jwt(), null, null))
+            .get("home").get("entries").size());
+        assertTrue(published.get("home").get("published").asBoolean());
+    }
+
     private Map<String, Object> homeUpdate(Long version, String name) {
         Map<String, Object> update = new java.util.HashMap<>();
         update.put("version", version);
