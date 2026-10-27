@@ -137,15 +137,15 @@ class DesktopContractHttpTest {
     }
 
     @Test
-    void memoriesStayWithTheirOwnerAndNeedBothSharingChoices() throws Exception {
+    void memoriesStayPrivateAndPublicSharingIsClosed() throws Exception {
         Account owner = register();
         Account other = register();
         Map<String, Object> privateEntry = Map.of("id", "private-entry", "title", "private title",
             "text", "private memory", "photo", "rain", "shared", false);
-        Map<String, Object> sharedEntry = Map.of("id", "shared-entry", "title", "shared title",
-            "text", "shared memory", "photo", "window", "shared", true);
+        Map<String, Object> anotherEntry = Map.of("id", "another-entry", "title", "another title",
+            "text", "another memory", "photo", "window", "shared", false);
         Map<String, Object> home = Map.of("name", "owner pet", "personality", "quiet", "likes", "sun",
-            "published", false, "entries", List.of(privateEntry, sharedEntry));
+            "published", false, "entries", List.of(privateEntry, anotherEntry));
         JsonNode saved = body(request("PUT", "/api/pet-home", owner.jwt(), null,
             Map.of("home", home)));
         String publicId = saved.get("publicId").asText();
@@ -156,19 +156,22 @@ class DesktopContractHttpTest {
         assertEquals(403, request("GET", "/api/public/pet-homes/" + publicId,
             null, null, null).statusCode());
 
-        JsonNode published = body(request("PUT", "/api/pet-home", owner.jwt(), null,
+        assertEquals(400, request("PUT", "/api/pet-home", owner.jwt(), null,
             Map.of("version", saved.get("version").asLong(), "home", Map.of(
                 "name", "owner pet", "personality", "quiet", "likes", "sun",
-                "published", true, "entries", List.of(privateEntry, sharedEntry)))));
-        JsonNode publicView = body(request("GET", "/api/public/pet-homes/" + publicId,
-            null, null, null));
-        assertEquals(1, publicView.get("home").get("entries").size());
-        assertEquals("shared-entry", publicView.get("home").get("entries").get(0).get("id").asText());
-        assertFalse(publicView.hasNonNull("version"));
-        assertFalse(publicView.hasNonNull("lastSyncedAt"));
+                "published", true, "entries", List.of(privateEntry, anotherEntry)))).statusCode());
+        Map<String, Object> sharedEntry = Map.of("id", "shared-entry", "title", "shared title",
+            "text", "shared memory", "photo", "window", "shared", true);
+        assertEquals(400, request("PUT", "/api/pet-home", owner.jwt(), null,
+            Map.of("version", saved.get("version").asLong(), "home", Map.of(
+                "name", "owner pet", "personality", "quiet", "likes", "sun",
+                "published", false, "entries", List.of(privateEntry, sharedEntry)))).statusCode());
         assertEquals(2, body(request("GET", "/api/pet-home", owner.jwt(), null, null))
             .get("home").get("entries").size());
-        assertTrue(published.get("home").get("published").asBoolean());
+        assertFalse(body(request("GET", "/api/pet-home", owner.jwt(), null, null))
+            .get("home").get("published").asBoolean());
+        assertEquals(403, request("GET", "/api/public/pet-homes/" + publicId,
+            null, null, null).statusCode());
     }
 
     private Map<String, Object> homeUpdate(Long version, String name) {

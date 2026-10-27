@@ -28,18 +28,28 @@ class PetHomeServiceTest {
         var view = service.read("new");
         assertFalse(view.home().published()); assertNull(view.lastSyncedAt()); assertNull(view.publicId());
     }
-    @Test void publicViewNeverIncludesPrivateEntries() throws Exception {
+    @Test void publicViewIsClosedEvenForPreviouslyPublishedHomes() throws Exception {
         var entity = saved(true);
-        when(repository.findByPublicId(entity.getPublicId())).thenReturn(Optional.of(entity));
-        var result=service.shared(entity.getPublicId());
-        assertEquals(1,result.home().entries().size());
-        assertEquals("public",result.home().entries().get(0).id());
-        assertNull(result.version());
+        assertThrows(AccessDeniedException.class,()->service.shared(entity.getPublicId()));
+        verify(repository, never()).findByPublicId(any());
     }
     @Test void privateHomeCannotBeSharedEvenWithSharedEntries() throws Exception {
         var entity=saved(false);
-        when(repository.findByPublicId(entity.getPublicId())).thenReturn(Optional.of(entity));
         assertThrows(AccessDeniedException.class,()->service.shared(entity.getPublicId()));
+    }
+    @Test void publicFlagsAreRejectedWhilePrivateMemoriesCanBeSaved() {
+        when(repository.findById("owner")).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var privateEntry = new PetHomeDocument.Entry("one", "title", "private text", "rain", false);
+        var sharedEntry = new PetHomeDocument.Entry("one", "title", "private text", "rain", true);
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null,
+            new PetHomeDocument("pet", "quiet", "sun", true, List.of(privateEntry))));
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null,
+            new PetHomeDocument("pet", "quiet", "sun", false, List.of(sharedEntry))));
+        verify(repository, never()).saveAndFlush(any());
+        assertEquals("private text", service.save("owner", null,
+            new PetHomeDocument("pet", "quiet", "sun", false, List.of(privateEntry)))
+            .home().entries().get(0).text());
     }
     @Test void staleWriterCannotOverwriteNewerData() throws Exception {
         when(repository.findById("owner")).thenReturn(Optional.of(saved(false)));

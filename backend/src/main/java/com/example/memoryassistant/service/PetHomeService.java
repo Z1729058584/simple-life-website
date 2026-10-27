@@ -47,6 +47,10 @@ public class PetHomeService {
         if (!java.util.Objects.equals(expectedVersion, entity.getVersion())) {
             throw new IllegalArgumentException("小家已在其他页面更新，请刷新后重试");
         }
+        // Public user content has no moderation workflow yet. Keep owner drafts private.
+        if (document.published() || document.entries().stream().anyMatch(PetHomeDocument.Entry::shared)) {
+            throw new IllegalArgumentException("公开分享暂未开放，请取消公开或分享后保存；私密回忆仍可正常保存");
+        }
         String name = normalizeName(document.name());
         if (fromDesktop) {
             String websiteName = entity.getDocument() == null ? PetHomeDocument.empty().name() : view(entity).home().name();
@@ -66,13 +70,7 @@ public class PetHomeService {
         return view(homes.saveAndFlush(entity));
     }
     public View shared(String publicId) {
-        View saved = view(homes.findByPublicId(publicId)
-            .orElseThrow(() -> new AccessDeniedException("小家未公开或不存在")));
-        if (!saved.home().published()) throw new AccessDeniedException("小家未公开或不存在");
-        PetHomeDocument source = saved.home();
-        var visible = new PetHomeDocument(source.name(), source.personality(), source.likes(), true,
-            source.entries().stream().filter(PetHomeDocument.Entry::shared).toList());
-        return new View(publicId, null, visible, saved.skin(), null);
+        throw new AccessDeniedException("公开分享暂未开放");
     }
     private View view(PetHomeEntity entity) {
         try {

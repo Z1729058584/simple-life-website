@@ -54,24 +54,26 @@ function render() {
   $('sync').hidden = !advancedSyncEnabled;
   document.querySelectorAll('.owner').forEach(n => n.hidden = !!publicId);
   $('owner-actions').hidden = !!publicId;
-  const f = $('profile-form'); ['name','personality','likes'].forEach(k => f.elements[k].value = h[k]); f.elements.published.checked = h.published;
-  $('share-link').replaceChildren();
-  if (h.published && current.publicId) { const a = el('a','打开公开小家'); a.href = `/home.html?p=${encodeURIComponent(current.publicId)}`; a.target='_blank'; a.rel='noopener'; $('share-link').append(a); }
+  const f = $('profile-form'); ['name','personality','likes'].forEach(k => f.elements[k].value = h[k]);
   $('entries').replaceChildren(); $('photos').replaceChildren();
   if (!h.entries.length) $('entries').append(el('p',publicId ? '还没有公开的回忆。' : '这里还很安静，记下你们的第一段回忆吧。'));
   for (const entry of h.entries) {
     const card=el('div'); card.className='entry';card.append(el('h3',entry.title),el('p',entry.text));
-    if (!publicId) { const share=el('button',entry.shared?'取消分享这条':'允许分享这条'); share.className='secondary';share.onclick=()=>mutate(async()=>{const h=structuredClone(current.home);h.entries=h.entries.map(e=>e.id===entry.id?{...e,shared:!e.shared}:e);await save(h);}); const remove=el('button','删除'); remove.className='secondary';remove.onclick=()=>{if(confirm('删除这条回忆及其照片引用？'))mutate(async()=>{const h=structuredClone(current.home);h.entries=h.entries.filter(e=>e.id!==entry.id);await save(h);});};card.append(share,remove); }
+    if (!publicId) { const remove=el('button','删除'); remove.className='secondary';remove.onclick=()=>{if(confirm('删除这条回忆及其照片引用？'))mutate(async()=>{const h=structuredClone(current.home);h.entries=h.entries.filter(e=>e.id!==entry.id);await save(h);});};card.append(remove); }
     $('entries').append(card);
     if(entry.photo){const fig=el('figure');fig.append(photo(entry.photo,entry.title),el('figcaption',entry.title));$('photos').append(fig);}
   }
   if (!$('photos').children.length) $('photos').append(el('p','还没有保存照片。'));
 }
-async function save(home, message='已保存'){current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home})});render();notice(message);}
+async function save(home, message='已保存'){
+  const privateHome = { ...home, published: false, entries: home.entries.map(entry => ({ ...entry, shared: false })) };
+  current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home:privateHome})});
+  render();notice(message);
+}
 async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);if(commerceState)renderCommerce(commerceState);}}
 $('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
-$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:f.has('published')},renamed?'名字已保存':'已保存'));};
-$('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:f.has('shared')});await save(home);e.target.reset();});};
+$('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:false},renamed?'名字已保存':'已保存'));};
+$('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:false});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});
 const accountSection = el('section');
