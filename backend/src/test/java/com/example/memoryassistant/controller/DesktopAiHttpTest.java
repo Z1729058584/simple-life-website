@@ -381,9 +381,28 @@ class DesktopAiHttpTest {
         assertEquals(1, providerAttempts());
         assertEquals(19, status(device).get("freeRemaining").asInt());
         assertFalse(status(device).get("available").asBoolean());
-        assertEquals(200, request("POST", "/api/commerce/orders", account, null,
+        assertEquals(400, request("POST", "/api/commerce/orders", account, null,
             Map.of("productId", "ai-100"), null).statusCode());
         assertFalse(status(device).get("available").asBoolean());
+        assertFalse(status(device).get("paymentAvailable").asBoolean());
+    }
+
+    @Test void providerTokenAndSearchUsagePersistWithoutChatText() throws Exception {
+        String day = providerBudget.acquire();
+        providerBudget.recordChatUsage(day, "deepseek-flash", json.readTree(
+            "{\"prompt_tokens\":100,\"prompt_cache_hit_tokens\":25,\"completion_tokens\":30}"));
+        providerBudget.recordChatUsage(day, "deepseek-v4-pro", json.readTree(
+            "{\"prompt_tokens\":80,\"prompt_tokens_details\":{\"cached_tokens\":10},\"completion_tokens\":20}"));
+        providerBudget.recordSearchSuccess(day);
+        var usage = providerBudgets.findById(day).orElseThrow();
+        assertEquals(1, usage.getAttempts());
+        assertEquals(100, usage.getFlashPromptTokens());
+        assertEquals(25, usage.getFlashCachedTokens());
+        assertEquals(30, usage.getFlashCompletionTokens());
+        assertEquals(80, usage.getProPromptTokens());
+        assertEquals(10, usage.getProCachedTokens());
+        assertEquals(20, usage.getProCompletionTokens());
+        assertEquals(1, usage.getSuccessfulSearches());
     }
 
     @Test void failedProviderAttemptsRemainCountedAcrossAServiceRestart() throws Exception {

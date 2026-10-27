@@ -31,6 +31,7 @@ class DeepSeekClientSearchTest {
             props.setDeepseekApiKey("fake-test-key");
             props.setDeepseekBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
             ProviderAttemptBudget budget = mock(ProviderAttemptBudget.class);
+            when(budget.acquire()).thenReturn("2026-10-27");
             DeepSeekClient client = new DeepSeekClient(new ObjectMapper(), props, budget);
             var sources = client.search("新".repeat(200));
             assertEquals(1, sources.size());
@@ -41,6 +42,7 @@ class DeepSeekClientSearchTest {
             assertEquals(3, sent.path("count").asInt());
             assertFalse(sent.path("need_content").asBoolean());
             verify(budget).acquire();
+            verify(budget).recordSearchSuccess("2026-10-27");
         } finally { server.stop(0); }
     }
 

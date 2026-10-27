@@ -1,0 +1,10 @@
+[Unit]
+Description=Check AI provider usage and estimated cost hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=simple-life-ai-monitor.service
+
+[Install]
+WantedBy=timers.target

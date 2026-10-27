@@ -1,0 +1,14 @@
+[Unit]
+Description=Read-only AI provider usage and estimated cost check
+After=simple-life-api.service
+
+[Service]
+Type=oneshot
+User=simplelife
+Group=simplelife
+ExecStart=/usr/bin/python3 /opt/simple-life/deploy/check-ai-usage.py --database /var/lib/simple-life/memory.db --max-attempts 300 --warn-attempts-percent 80 --warn-estimate-usd 5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/var/lib/simple-life/memory.db /opt/simple-life/deploy/check-ai-usage.py

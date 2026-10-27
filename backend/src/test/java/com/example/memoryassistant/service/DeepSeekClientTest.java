@@ -11,6 +11,9 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 class DeepSeekClientTest {
     @Test void providerRequestHasBoundedOutputAndNeverReturnsProviderErrorBody() throws Exception {
@@ -19,7 +22,7 @@ class DeepSeekClientTest {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/chat/completions", exchange -> {
             payload.set(json.readTree(exchange.getRequestBody()));
-            byte[] response = "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}".getBytes(StandardCharsets.UTF_8);
+            byte[] response = "{\"choices\":[{\"message\":{\"content\":\"ok\"}}],\"usage\":{\"prompt_tokens\":4,\"completion_tokens\":2}}".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, response.length);
             try (var stream = exchange.getResponseBody()) { stream.write(response); }
         });
@@ -28,8 +31,11 @@ class DeepSeekClientTest {
             AppProperties properties = new AppProperties();
             properties.setDeepseekApiKey("synthetic-test-only");
             properties.setDeepseekBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
-            DeepSeekClient client = new DeepSeekClient(json, properties, org.mockito.Mockito.mock(ProviderAttemptBudget.class));
+            ProviderAttemptBudget budget = mock(ProviderAttemptBudget.class);
+            when(budget.acquire()).thenReturn("2026-10-27");
+            DeepSeekClient client = new DeepSeekClient(json, properties, budget);
             assertEquals("ok", client.chat("deepseek-flash", List.of(Map.of("role", "user", "content", "fixture"))));
+            verify(budget).recordChatUsage(eq("2026-10-27"), eq("deepseek-flash"), any(JsonNode.class));
             assertEquals(512, payload.get().get("max_tokens").asInt());
             assertEquals("disabled", payload.get().get("thinking").get("type").asText());
             properties.setDeepseekMaxOutputTokens(Integer.MAX_VALUE);

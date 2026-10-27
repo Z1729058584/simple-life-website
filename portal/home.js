@@ -163,11 +163,10 @@ function renderCommerce(commerce) {
   $('buy-skin').textContent = !claimedPet ? '免费领取经典小强' : commerce.skinOwned ? '已拥有' : commerce.paymentAvailable ? '支付宝 ¥10 购买' : '当前账号暂不可购买';
   $('buy-ai').disabled = !commerce.aiPaymentAvailable;
   $('buy-ai').textContent = commerce.aiPaymentAvailable
-    ? commerce.aiAvailable
-      ? commerce.orders.some(order => order.productId === 'ai-100' && order.status === 'PAID')
-        ? '支付宝 ¥10 再加购 100 次' : '支付宝 ¥10 加购 100 次'
-      : '支付宝 ¥10 加购 100 次（次数保留，服务恢复后使用）'
-    : '当前账号暂不可购买';
+    ? commerce.orders.some(order => order.productId === 'ai-100' && order.status === 'PAID')
+      ? '支付宝 ¥10 再加购 100 次' : '支付宝 ¥10 加购 100 次'
+    : commerce.paymentAvailable && !commerce.aiAvailable
+      ? '平台 AI 当前不可用，暂不能加购' : '当前账号暂不可购买';
   $('buy-ai').parentElement.querySelector('.item-index').textContent = commerce.aiPaymentAvailable ? '03 / AVAILABLE' : '03 / UNAVAILABLE';
 }
 async function claimPet() {

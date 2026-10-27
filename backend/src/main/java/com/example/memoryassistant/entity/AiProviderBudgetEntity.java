@@ -14,5 +14,12 @@ public class AiProviderBudgetEntity {
     private String day;
     @Column(nullable = false)
     private int attempts;
+    private Long flashPromptTokens;
+    private Long flashCachedTokens;
+    private Long flashCompletionTokens;
+    private Long proPromptTokens;
+    private Long proCachedTokens;
+    private Long proCompletionTokens;
+    private Long successfulSearches;
     @Version private Long version;
 }

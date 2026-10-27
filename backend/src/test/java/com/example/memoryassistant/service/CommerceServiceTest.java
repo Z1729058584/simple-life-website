@@ -88,8 +88,10 @@ class CommerceServiceTest {
             && order.getAmountCents() == 1000));
         when(deepSeek.hasCapacity()).thenReturn(false);
         assertFalse(commerce.aiStatus("owner").available());
-        assertTrue(commerce.aiStatus("owner").paymentAvailable());
-        assertNotNull(commerce.createOrder("owner", CommerceService.AI_100).paymentUrl());
+        assertFalse(commerce.aiStatus("owner").paymentAvailable());
+        assertEquals("平台 AI 今日调用额度已用完，暂不能购买次数",
+            assertThrows(IllegalArgumentException.class,
+                () -> commerce.createOrder("owner", CommerceService.AI_100)).getMessage());
     }
 
     @Test void expandedMonthlyAllowancePreservesExistingUsageAndPaidCredits() {

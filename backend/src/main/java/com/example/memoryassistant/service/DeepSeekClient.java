@@ -67,7 +67,7 @@ public class DeepSeekClient {
                 .header("Authorization", "Bearer " + apiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
-            budget.acquire();
+            String attemptDay = budget.acquire();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) throw new AiProviderUnavailableException("联网搜索暂不可用，本次不扣次数");
             JsonNode results = objectMapper.readTree(response.body()).path("results");
@@ -89,6 +89,7 @@ public class DeepSeekClient {
                     limit(result.path("date").asText(""), 32)));
             }
             if (sources.isEmpty()) throw new AiSearchNoResultsException("没有找到可核实的实时来源，本次不扣次数");
+            budget.recordSearchSuccess(attemptDay);
             return List.copyOf(sources);
         } catch (AiCapacityException | AiProviderUnavailableException | AiSearchNoResultsException ex) {
             throw ex;
@@ -125,13 +126,14 @@ public class DeepSeekClient {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
 
-            budget.acquire();
+            String attemptDay = budget.acquire();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new RuntimeException("DeepSeek returned HTTP " + response.statusCode());
             }
 
             JsonNode root = objectMapper.readTree(response.body());
+            budget.recordChatUsage(attemptDay, model, root.path("usage"));
             String content = root.path("choices").path(0).path("message").path("content").asText("").trim();
             if (content.isBlank()) {
                 throw new RuntimeException("DeepSeek returned empty response.");

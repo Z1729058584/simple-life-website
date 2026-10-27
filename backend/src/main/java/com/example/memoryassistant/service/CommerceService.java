@@ -79,7 +79,7 @@ public class CommerceService {
         boolean available = deepSeek.isAvailable() && aiAccess.allowed(userId) && deepSeek.hasCapacity();
         return new AiStatus(available, MONTHLY_FREE, Math.max(0, MONTHLY_FREE - freeUsed),
             wallet == null ? 0 : wallet.getPaidCredits(),
-            deepSeek.isAvailable() && aiAccess.allowed(userId) && paymentAvailable(userId));
+            available && paymentAvailable(userId));
     }
 
     public boolean skinOwned(String userId) { return skins.existsById(userId); }
@@ -91,6 +91,9 @@ public class CommerceService {
             alipay.ready() ? "当前账号暂不可购买" : "支付服务暂不可用，请稍后再试");
         if (AI_100.equals(productId) && (!deepSeek.isAvailable() || !aiAccess.allowed(userId))) {
             throw new IllegalArgumentException("平台 AI 当前不可用，暂不能购买次数");
+        }
+        if (AI_100.equals(productId) && !deepSeek.hasCapacity()) {
+            throw new IllegalArgumentException("平台 AI 今日调用额度已用完，暂不能购买次数");
         }
         if (SKIN.equals(productId) && !claims.status(userId).claimed()) throw new IllegalArgumentException("请先免费领取经典小强，再购买皮肤");
         if (SKIN.equals(productId) && skins.existsById(userId)) throw new IllegalArgumentException("该皮肤已归你所有，无需重复购买");
