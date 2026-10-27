@@ -23,6 +23,8 @@ class UsageMonitorTest(unittest.TestCase):
                     pro_completion_tokens INTEGER, successful_searches INTEGER)""")
                 db.execute("""INSERT INTO ai_provider_daily_budgets VALUES
                     ('2026-10-27', 8, 1000000, 200000, 100000, 0, 0, 0, 10)""")
+                db.execute("CREATE TABLE commerce_orders (id TEXT PRIMARY KEY, status TEXT)")
+                db.execute("INSERT INTO commerce_orders VALUES ('refund-one', 'REFUND_DUE')")
                 db.commit()
             result = subprocess.run([sys.executable, str(SCRIPT), "--database", str(database),
                 "--day", "2026-10-27", "--max-attempts", "10"],
@@ -30,7 +32,8 @@ class UsageMonitorTest(unittest.TestCase):
             self.assertEqual(2, result.returncode)
             report = json.loads(result.stdout)
             self.assertEqual("0.3687", report["estimated_peak_usd"])
-            self.assertEqual(["daily_attempts_near_limit"], report["alerts"])
+            self.assertEqual(["daily_attempts_near_limit", "commerce_refund_due"], report["alerts"])
+            self.assertEqual(1, report["refund_due_orders"])
             self.assertNotIn("chat", result.stdout)
 
 

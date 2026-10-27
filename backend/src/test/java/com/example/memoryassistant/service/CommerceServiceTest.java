@@ -263,6 +263,36 @@ class CommerceServiceTest {
         verify(wallets).saveAndFlush(argThat(wallet -> wallet.getPaidCredits() == 100));
     }
 
+    @Test void latePaymentAfterAccountDeletionIsRetainedForRefundWithoutGrantingCredits() throws Exception {
+        CommerceOrderEntity order = new CommerceOrderEntity();
+        order.setId("order-one"); order.setUserId("deleted-user"); order.setProductId(CommerceService.AI_100);
+        order.setBuyerEmail("former-buyer@example.com");
+        order.setAmountCents(1000); order.setStatus("PENDING");
+        when(orders.findById("order-one")).thenReturn(Optional.of(order));
+
+        Map<String, String> notice = notification("10.00");
+        assertTrue(commerce.acceptNotification(notice));
+        assertEquals("REFUND_DUE", order.getStatus());
+        assertEquals("former-buyer@example.com", order.getBuyerEmail());
+        assertTrue(commerce.acceptNotification(notice));
+        verify(wallets, never()).saveAndFlush(any());
+        verify(skins, never()).saveAndFlush(any());
+    }
+
+    @Test void secondSkinPaymentIsRecordedForRefundWithoutDuplicateEntitlement() throws Exception {
+        CommerceOrderEntity order = new CommerceOrderEntity();
+        order.setId("order-one"); order.setUserId("owner"); order.setProductId(CommerceService.SKIN);
+        order.setAmountCents(1000); order.setStatus("PENDING");
+        when(orders.findById("order-one")).thenReturn(Optional.of(order));
+        when(skins.existsById("owner")).thenReturn(true);
+
+        Map<String, String> notice = notification("10.00");
+        assertTrue(commerce.acceptNotification(notice));
+        assertEquals("REFUND_DUE", order.getStatus());
+        assertTrue(commerce.acceptNotification(notice));
+        verify(skins, never()).saveAndFlush(any());
+    }
+
     private Map<String, String> notification(String amount) throws Exception {
         Map<String, String> params = new TreeMap<>();
         params.put("app_id", "test-app"); params.put("seller_id", "2088000000000000");

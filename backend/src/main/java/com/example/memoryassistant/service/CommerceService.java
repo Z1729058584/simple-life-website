@@ -134,15 +134,21 @@ public class CommerceService {
         } catch (RuntimeException ex) {
             return false;
         }
-        if ("PAID".equals(order.getStatus())) return tradeNo.equals(order.getAlipayTradeNo());
+        if (List.of("PAID", "REFUND_DUE", "REFUNDED").contains(order.getStatus()))
+            return tradeNo.equals(order.getAlipayTradeNo());
         if (!"PENDING".equals(order.getStatus())) return false;
 
-        order.setStatus("PAID");
+        // An open cashier can settle after the buyer deletes their account.
+        // Preserve the receipt for manual refund; never restore deleted entitlements.
+        boolean buyerExists = users.existsById(order.getUserId());
+        boolean duplicateSkin = buyerExists && SKIN.equals(order.getProductId())
+            && skins.existsById(order.getUserId());
+        order.setStatus(buyerExists && !duplicateSkin ? "PAID" : "REFUND_DUE");
         order.setAlipayTradeNo(tradeNo);
         order.setPaidAt(LocalDateTime.now(ZoneOffset.UTC));
         orders.saveAndFlush(order);
+        if (!buyerExists || duplicateSkin) return true;
         if (SKIN.equals(order.getProductId())) {
-            if (skins.existsById(order.getUserId())) throw new IllegalStateException("重复皮肤付款需要人工核对退款");
             SkinEntitlementEntity skin = new SkinEntitlementEntity();
             skin.setUserId(order.getUserId());
             skin.setOrderId(order.getId());

@@ -44,6 +44,7 @@ def main():
             flash_completion_tokens, pro_prompt_tokens, pro_cached_tokens,
             pro_completion_tokens, successful_searches
             FROM ai_provider_daily_budgets WHERE day = ?""", (args.day,)).fetchone()
+        refund_due = db.execute("SELECT COUNT(*) FROM commerce_orders WHERE status = 'REFUND_DUE'").fetchone()[0]
 
     attempts = int(row["attempts"]) if row else 0
     cost = estimate_usd(row) if row else Decimal(0)
@@ -54,9 +55,12 @@ def main():
         alerts.append("daily_attempts_near_limit")
     if cost >= args.warn_estimate_usd:
         alerts.append("estimated_peak_cost_threshold_reached")
+    if refund_due:
+        alerts.append("commerce_refund_due")
     print(json.dumps({"day": args.day, "attempts": attempts, "max_attempts": args.max_attempts,
         "estimated_peak_usd": str(cost.quantize(Decimal("0.0001"))),
         "pricing_checked_on": "2026-10-27", "estimate_excludes_failed_or_missing_usage": True,
+        "refund_due_orders": refund_due,
         "alerts": alerts}, ensure_ascii=False))
     return 2 if alerts else 0
 

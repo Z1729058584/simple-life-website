@@ -9,6 +9,7 @@
 - 当日调用预算耗尽时，AI 聊天拒绝新供应商调用并退回用户本次聊天额度；网站同步关闭 AI 加购，服务器拒绝新 AI 订单。已购余额保留，次日容量恢复时可继续使用。
 - `deploy/check-ai-usage.py` 只读 SQLite，按 [DeepSeek 2026-10-27 官方峰时价格](https://api-docs.deepseek.com/quick_start/pricing/)估算当天已上报的 token 费用，并以 80% 的调用量或 5 美元估算费用发出告警。这个估算不包括供应商失败后可能产生的费用，也不自动换算人民币。
 - `simple-life-ai-monitor.timer` 每小时以 `simplelife` 用户运行只读检查，JSON 结果进入 systemd 日志；达到阈值时服务以非零状态结束，供值守检查。它不发送邮件，也不能替代 DeepSeek 控制台的实际账单和余额提醒。
+- 同一检查还会报告 `REFUND_DUE` 订单数量；详细核账步骤见 `deploy/COMMERCE-SUPPORT-RUNBOOK.md`。
 
 ## 发布与运行
 

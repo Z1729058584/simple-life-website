@@ -377,7 +377,7 @@ export default function App() {
   }
 
   async function deleteAccount() {
-    if (!window.confirm("确定永久删除账号及全部数据吗？此操作无法撤销。")) return;
+    if (!window.confirm("确定删除账号吗？对话和记忆会删除，皮肤权益与未用 AI 次数将无法继续使用；付款订单的必要信息会保留用于核账与退款。需要售后帮助请联系 1729058584@qq.com。此操作无法撤销。")) return;
     try {
       await api("/api/account", { method: "DELETE" });
       logout();
@@ -621,6 +621,7 @@ export default function App() {
               <button type="button" onClick={logout}>退出登录</button>
               <button className="danger-action" type="button" onClick={deleteAccount}>删除账号</button>
             </div>
+            <p className="muted">售后与退款：<a href="mailto:1729058584@qq.com">1729058584@qq.com</a>。删除账号后将保留必要付款订单信息用于核账与退款。</p>
           </section>
         </div>
       ) : null}

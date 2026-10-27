@@ -77,11 +77,17 @@ public class AccountService {
 
     @Transactional
     public void deleteAccount(String userId) {
+        var user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("账号不存在"));
+        var orders = commerceOrderRepository.findByUserId(userId);
+        for (var order : orders) {
+            if (order.getBuyerEmail() == null) order.setBuyerEmail(user.getEmail());
+        }
+        commerceOrderRepository.saveAll(orders);
         clearData(userId);
         aiUsageRepository.deleteByUserId(userId);
         aiCreditWalletRepository.deleteById(userId);
         skinEntitlementRepository.deleteById(userId);
-        commerceOrderRepository.deleteByUserId(userId);
         petClaimRepository.deleteById(userId);
         userRepository.deleteById(userId);
     }

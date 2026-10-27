@@ -152,7 +152,13 @@ pairButton.onclick = () => {
 async function loadCommerce() {
   commerceState = await api('/api/commerce');
   renderCommerce(commerceState);
-  if (new URLSearchParams(location.search).has('out_trade_no')) notice('已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时点击“刷新余额”。');
+  const returnedOrderId = new URLSearchParams(location.search).get('out_trade_no');
+  if (returnedOrderId) {
+    const returnedOrder = commerceState.orders.find(order => order.id === returnedOrderId);
+    notice(returnedOrder?.status === 'REFUND_DUE'
+      ? '这笔付款需要人工核对退款，请联系 1729058584@qq.com 并提供订单编号。'
+      : '已从支付宝返回；请以这里显示的已购买权益和余额为准，未更新时点击“刷新余额”。');
+  }
 }
 function renderCommerce(commerce) {
   $('skin-ownership').textContent = commerce.skinOwned ? '已购买 · 绑定当前账号' : '尚未购买';
