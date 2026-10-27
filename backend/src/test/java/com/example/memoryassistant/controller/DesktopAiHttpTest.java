@@ -196,7 +196,6 @@ class DesktopAiHttpTest {
         assertEquals(0, body(request("GET", "/api/pets/devices", other, null, null, null)).size());
         assertTrue(status(basic).get("available").asBoolean());
         assertEquals(403, request("GET", "/api/desktop/pet-home", null, basic, null, null).statusCode());
-        assertEquals(403, request("GET", "/api/desktop/release", null, basic, null, null).statusCode());
         assertEquals(403, request("GET", "/api/desktop/game-save", null, basic, null, null).statusCode());
         assertEquals(401, request("POST", "/api/desktop/ai/authorize", null, basic, Map.of("password", other.password()), null).statusCode());
         assertTrue(status(basic).get("available").asBoolean());

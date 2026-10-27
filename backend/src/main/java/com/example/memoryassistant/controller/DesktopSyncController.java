@@ -89,14 +89,14 @@ public class DesktopSyncController {
 
     @GetMapping("/release")
     public ResponseEntity<PetClaimService.Release> release(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
-        devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE);
+        devices.requireReleaseOwner(token);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(claims.release());
     }
 
     @PostMapping("/release-ticket")
     public ResponseEntity<PetClaimService.DownloadTicket> releaseTicket(@RequestHeader(value = "X-Pet-Device-Token", required = false) String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(claims.desktopTicket(devices.requireOwner(token, PetDeviceService.UPDATES_SCOPE)));
+            .body(claims.desktopTicket(devices.requireReleaseOwner(token)));
     }
 
     @GetMapping("/entitlements")

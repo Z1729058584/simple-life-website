@@ -92,6 +92,7 @@ class PetDeviceServiceTest {
         var token = service.activate(pairing.code(), "skin-viewer").token();
         when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
         assertEquals("owner", service.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE));
+        assertEquals("owner", service.requireReleaseOwner(token));
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.AI_CHAT_SCOPE));
     }
 
@@ -106,6 +107,7 @@ class PetDeviceServiceTest {
         var token = service.activate(pairing.code(), "updater").token();
         when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(device));
         assertEquals("owner", service.requireOwner(token, PetDeviceService.UPDATES_SCOPE));
+        assertEquals("owner", service.requireReleaseOwner(token));
         assertThrows(AccessDeniedException.class, () -> service.requireOwner(token, PetDeviceService.ENTITLEMENTS_SCOPE));
     }
 }

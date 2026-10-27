@@ -106,6 +106,8 @@ class DesktopContractHttpTest {
         assertEquals("小强", initial.get("name").asText());
         assertTrue(initial.get("version").isNull());
         assertEquals(403, request("GET", "/api/desktop/pet-home", null, basic.token(), null).statusCode());
+        assertEquals(403, request("GET", "/api/desktop/release", null, basic.token(), null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/release-ticket", null, basic.token(), null).statusCode());
         String name = "橘".repeat(40);
         JsonNode saved = body(request("PUT", "/api/pet-home", owner.jwt(), null, homeUpdate(null, "  " + name + "  ")));
         long version = saved.get("version").asLong();
@@ -190,7 +192,10 @@ class DesktopContractHttpTest {
         Device device = pair(owner, List.of("entitlements"));
         assertFalse(body(request("GET", "/api/desktop/entitlements", null, device.token(), null))
             .get("orangeLonghairOwned").asBoolean());
-        assertEquals(403, request("GET", "/api/desktop/release", null, device.token(), null).statusCode());
+        assertEquals(VERSION, body(request("GET", "/api/desktop/release", null, device.token(), null))
+            .get("version").asText());
+        assertTrue(body(request("POST", "/api/desktop/release-ticket", null, device.token(), null))
+            .get("url").asText().startsWith("/api/pets/download?ticket="));
 
         SkinEntitlementEntity entitlement = new SkinEntitlementEntity();
         entitlement.setUserId(owner.id());
@@ -214,6 +219,9 @@ class DesktopContractHttpTest {
         assertEquals(204, request("DELETE", "/api/pets/devices/" + device.id(), owner.jwt(), null, null)
             .statusCode());
         assertEquals(403, request("GET", "/api/desktop/entitlements", null, device.token(), null)
+            .statusCode());
+        assertEquals(403, request("GET", "/api/desktop/release", null, device.token(), null).statusCode());
+        assertEquals(403, request("POST", "/api/desktop/release-ticket", null, device.token(), null)
             .statusCode());
     }
 

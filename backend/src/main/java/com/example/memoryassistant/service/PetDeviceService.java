@@ -142,6 +142,15 @@ public class PetDeviceService {
         return device.getUserId();
     }
 
+    public String requireReleaseOwner(String token) {
+        PetDeviceEntity device = requirePairedDevice(token);
+        List<String> scopes = scopesOf(device);
+        if (!scopes.contains(UPDATES_SCOPE) && !scopes.contains(ENTITLEMENTS_SCOPE)) {
+            throw new AccessDeniedException("桌宠设备未获得检查更新权限");
+        }
+        return device.getUserId();
+    }
+
     private PetDeviceEntity requirePairedDevice(String token) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) {
             throw new AccessDeniedException("桌宠设备未连接或授权已失效");
