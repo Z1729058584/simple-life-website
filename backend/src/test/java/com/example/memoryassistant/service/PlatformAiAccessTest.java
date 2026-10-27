@@ -17,6 +17,7 @@ class PlatformAiAccessTest {
         PlatformAiAccess scoped = new PlatformAiAccess(users, " ACCEPTANCE@example.test ");
         assertTrue(scoped.allowed("owner"));
         assertFalse(scoped.allowed("other"));
+        assertTrue(new PlatformAiAccess(users, "other@example.test, ACCEPTANCE@example.test").allowed("owner"));
         assertTrue(new PlatformAiAccess(users, "*").allowed("owner"));
         assertFalse(new PlatformAiAccess(users, "*").allowed("deleted"));
     }

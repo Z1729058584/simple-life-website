@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -165,7 +166,8 @@ public class CommerceService {
         if (!alipay.ready() || allowedEmail.isEmpty()) return false;
         if ("*".equals(allowedEmail)) return users.existsById(userId);
         return users.findById(userId)
-            .map(user -> allowedEmail.equalsIgnoreCase(user.getEmail()))
+            .map(user -> Arrays.stream(allowedEmail.split(","))
+                .map(String::trim).anyMatch(email -> email.equalsIgnoreCase(user.getEmail())))
             .orElse(false);
     }
 }

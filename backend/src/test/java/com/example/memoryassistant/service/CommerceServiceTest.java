@@ -173,6 +173,20 @@ class CommerceServiceTest {
             () -> commerce.createOrder("deleted-user", CommerceService.SKIN));
     }
 
+    @Test void acceptanceCanIncludeTwoRegisteredAccountsWithoutOpeningEveryAccount() {
+        UserEntity owner = new UserEntity(); owner.setEmail("first@example.com");
+        UserEntity second = new UserEntity(); second.setEmail("second@example.com");
+        UserEntity unrelated = new UserEntity(); unrelated.setEmail("other@example.com");
+        when(users.findById("owner")).thenReturn(Optional.of(owner));
+        when(users.findById("second")).thenReturn(Optional.of(second));
+        when(users.findById("unrelated")).thenReturn(Optional.of(unrelated));
+        CommerceService scoped = new CommerceService(orders, skins, wallets, gateway, deepSeek, claims,
+            users, aiAccess, " FIRST@example.com , SECOND@example.com ");
+        assertTrue(scoped.status("owner").paymentAvailable());
+        assertTrue(scoped.status("second").paymentAvailable());
+        assertFalse(scoped.status("unrelated").paymentAvailable());
+    }
+
     @Test void malformedMerchantKeysDoNotOpenCheckout() {
         String privateKey = Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded());
         String publicKey = Base64.getEncoder().encodeToString(keys.getPublic().getEncoded());
