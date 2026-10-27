@@ -163,7 +163,7 @@ public class CommerceService {
 
     private boolean paymentAvailable(String userId) {
         if (!alipay.ready() || allowedEmail.isEmpty()) return false;
-        if ("*".equals(allowedEmail)) return true;
+        if ("*".equals(allowedEmail)) return users.existsById(userId);
         return users.findById(userId)
             .map(user -> allowedEmail.equalsIgnoreCase(user.getEmail()))
             .orElse(false);

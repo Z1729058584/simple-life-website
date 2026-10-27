@@ -48,6 +48,7 @@ class CommerceServiceTest {
         when(deepSeek.hasCapacity()).thenReturn(true);
         claims = mock(PetClaimService.class);
         users = mock(UserRepository.class);
+        when(users.existsById("owner")).thenReturn(true);
         aiAccess = mock(PlatformAiAccess.class);
         when(aiAccess.allowed(anyString())).thenReturn(true);
         when(claims.status("owner")).thenReturn(new PetClaimService.ClaimStatus(true, "now"));
@@ -161,6 +162,15 @@ class CommerceServiceTest {
         assertFalse(scoped.status("another-user").paymentAvailable());
         assertThrows(IllegalArgumentException.class,
             () -> scoped.createOrder("another-user", CommerceService.SKIN));
+    }
+
+    @Test void publicCheckoutStillRequiresAnExistingAccount() {
+        when(users.existsById("another-user")).thenReturn(true);
+        assertTrue(commerce.status("owner").paymentAvailable());
+        assertTrue(commerce.status("another-user").paymentAvailable());
+        assertFalse(commerce.status("deleted-user").paymentAvailable());
+        assertThrows(IllegalArgumentException.class,
+            () -> commerce.createOrder("deleted-user", CommerceService.SKIN));
     }
 
     @Test void malformedMerchantKeysDoNotOpenCheckout() {
