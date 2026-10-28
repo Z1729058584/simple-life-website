@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>数据监控 · 小强桌宠</title><link rel="stylesheet" href="/admin.css"><script src="/admin.js" defer></script></head>
+<body><header><a href="/">小强桌宠</a><span>管理员数据监控</span></header><main>
+<h1>网站数据监控</h1><p id="notice" role="status" aria-live="polite">请登录获授权的管理员账号。</p>
+<section id="login"><form id="login-form"><label>邮箱<input name="email" type="email" autocomplete="username" required maxlength="320"></label><label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button>登录管理面板</button></form><p>管理员资格由服务器绑定账号ID；注册、改名或修改网址均不能获得权限。</p></section>
+<div id="dashboard" hidden>
+<div class="toolbar"><form id="range-form"><label>开始日期<input id="start" type="date" required></label><label>结束日期<input id="end" type="date" required></label><button>查看趋势</button></form><button id="logout" type="button">退出登录</button></div>
+<p id="coverage"></p><div id="cards" class="cards"></div>
+<section><h2>每日趋势（北京时间）</h2><div class="scroll"><table><thead><tr><th>日期</th><th>PV</th><th>近似UV</th><th>新增注册</th><th>下载请求</th><th>完整传输</th><th>去重完成</th><th>网站渠道</th><th>桌宠渠道</th><th>部分传输</th><th>失败/拒绝</th></tr></thead><tbody id="trend"></tbody></table></div></section>
+<section><h2>现存注册用户</h2><p>仅展示脱敏邮箱、注册时间；不提供密码、哈希、token、支付或聊天数据。</p><div class="scroll"><table><thead><tr><th>脱敏邮箱</th><th>注册时间（北京时间）</th></tr></thead><tbody id="users"></tbody></table></div><div class="pager"><button id="previous" type="button">上一页</button><span id="page"></span><button id="next" type="button">下一页</button></div></section>
+<section class="definitions"><h2>统计口径与限制</h2>
+<p>PV：六个网站页面在可见时上报的浏览事件，按事件编号去重；不含静态文件、健康检查、管理面板和API请求。已知爬虫和无脚本访问不计入；广告拦截、网络失败会造成漏计，不能作为审计账本。</p>
+<p>近似UV：每天按浏览器随机标识去重，不采集IP，不代表真实人数。跨浏览器、清除存储或禁用存储会重复；不同人共用浏览器会合并。区间卡片为“每日UV之和”，不是区间独立人数。</p>
+<p>现存注册总量/新增注册：来自真实账号表，新增按所选日期统计仍存在的账号。账号注销后不计入，不能当作历史累计注册总数；可早于访问采集启用时间。注册时间依据服务端既有时间存储时区换算。</p>
+<p>下载请求：到达API的GET请求（包括无效票据）；票据生成、HEAD和被边缘限流的请求不计。完整传输：授权成功、HTTP 200且响应全部字节交给服务端传输层；去重完成按有效票据指纹去重，同一票据重复下载只计一次。网站/桌宠渠道按票据区分，不按ZIP/EXE扩展名猜测。Range的206响应单列部分传输，不合并冒充完整下载。它不能证明用户已落盘、解压或安装成功。</p>
+<p>访问和下载只从采集启用后开始，零值不表示此前无人访问；保留最近90天明细，跨重启去重，无历史回填。采集为尽力而为，不保存原始票据、查询参数、IP、UA、表单或聊天内容。</p>
+</section></div></main></body></html>

@@ -151,6 +151,12 @@ public class PetClaimService {
     }
 
     public Path download(String ticket) {
+        return downloadDetails(ticket).archive();
+    }
+
+    public record DownloadDetails(Path archive, String channel, String ticketFingerprint) {}
+
+    public DownloadDetails downloadDetails(String ticket) {
         String userId;
         String ticketSha256;
         String channel;
@@ -173,7 +179,11 @@ public class PetClaimService {
         if (!ticketSha256.equals(verify(artifact).sha256())) {
             throw new AccessDeniedException("桌宠版本已更新，请重新获取下载链接");
         }
-        return artifact.path;
+        try {
+            String fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(ticket.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return new DownloadDetails(artifact.path, "website".equals(channel) ? "website" : "desktop", fingerprint);
+        } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("Download fingerprint unavailable", ex); }
     }
 
     private void requireClaim(String userId) {

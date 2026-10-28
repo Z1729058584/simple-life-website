@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/health", "/api/app-config", "/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/commerce/alipay/notify").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/pets/download").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/analytics/pageview").permitAll()
                 .requestMatchers("/api/desktop/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/pet-homes/*").permitAll()
                 .requestMatchers("/api/**").authenticated()

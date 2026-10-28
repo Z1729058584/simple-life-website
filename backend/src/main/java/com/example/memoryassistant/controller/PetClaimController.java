@@ -43,8 +43,10 @@ public class PetClaimController {
     }
 
     @GetMapping("/download")
-    public ResponseEntity<Resource> download(@RequestParam String ticket) throws IOException {
-        Path archive = claims.download(ticket);
+    public ResponseEntity<Resource> download(@RequestParam String ticket, jakarta.servlet.http.HttpServletRequest request) throws IOException {
+        var details = claims.downloadDetails(ticket);
+        Path archive = details.archive();
+        request.setAttribute(com.example.memoryassistant.security.DownloadMetricsFilter.OBSERVATION, details);
         return ResponseEntity.ok()
             .contentType(archive.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")
                 ? MediaType.parseMediaType("application/zip") : MediaType.APPLICATION_OCTET_STREAM)
