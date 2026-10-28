@@ -1,0 +1,178 @@
+[
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_0.png",
+    "SHA256": "526B311E0E27DCEA20FD121938C64B6E561579BF68A89338FD4E98D7679F646A"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_1.png",
+    "SHA256": "255ECBBB6DC1D3528BEF64AAE31816AD59888C80CAEB0E04B6FBFFA6FB438482"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_2.png",
+    "SHA256": "07E1F74FDE553BDA88474B567B01C9753E13D1C67FF36F2639DE90D6125B1345"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_3.png",
+    "SHA256": "1CE4C17F11EE3F0F38A6620917EC0A2474DE7609D39D31A49F9D754EDE0EC64C"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_4.png",
+    "SHA256": "A0175FB356629AF3049A78BA7ECE8F29A673A8EE83CAFC9AC003CC2D466E8173"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_5.png",
+    "SHA256": "94E8EC9F85F0573E2ECC1A95F38F13ADF71F2572C8D455AFF241CB4B0E5AD903"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_6.png",
+    "SHA256": "550AAB7244B892E56EA4CCE678E7A9F630B00B06564422736120ACC38A46966D"
+  },
+  {
+    "Resource": "assets/skins/bluewhitefemale/walk_7.png",
+    "SHA256": "5D3A734AA37413DC23D470A19D5617D8287D35BCAA136B50447EECF0C4993F7D"
+  },
+  {
+    "Resource": "assets/skins/growth/junior/walk_0.png",
+    "SHA256": "03A5D71CDD733F93866D1E2370BE5969C27AD20AC03044072595B2BD2F13115A"
+  },
+  {
+    "Resource": "assets/skins/growth/junior/walk_1.png",
+    "SHA256": "06E43F0E66479C496A40FA48F191F866218758822D04ADC6FF7FF36C7101E2CB"
+  },
+  {
+    "Resource": "assets/skins/growth/junior/walk_2.png",
+    "SHA256": "3D8A276BADFD801FE82923B5685DE499C93212271482F02737D0195972BD3116"
+  },
+  {
+    "Resource": "assets/skins/growth/junior/walk_3.png",
+    "SHA256": "3B5496F88C58EBECD30590FBECCFF1ED8BAEA2969F3387D2F59FCA943EBA1084"
+  },
+  {
+    "Resource": "assets/skins/growth/kitten/walk_0.png",
+    "SHA256": "11477A52EC413EC92EAFADF6CC8B5775E7A9C18BA913AFF087AD98BFA86A6BDA"
+  },
+  {
+    "Resource": "assets/skins/growth/kitten/walk_1.png",
+    "SHA256": "E0C034D7C8D782F8A2199C7635B9F5CA877C6CB9238C03CDD59EBBAA8456DE50"
+  },
+  {
+    "Resource": "assets/skins/growth/kitten/walk_2.png",
+    "SHA256": "FAB2F23D9F45FDED1A1F3108D8C2D582D4D9C75ADCD528A5DDE032C81CD51E22"
+  },
+  {
+    "Resource": "assets/skins/growth/kitten/walk_3.png",
+    "SHA256": "60EF6EEE0A35A0A476D2AC256DD952D22C693E7700C6EDE18028E2A94E4E047A"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_0.png",
+    "SHA256": "E751D86C650B910364277ED5323826EA71CA6B7D163ED75CB83593F6245F09DF"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_1.png",
+    "SHA256": "63D920CAEA1102731FBDFE75099A8994B0F8EC1963D520B21340AD4AADE691A8"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_2.png",
+    "SHA256": "74687E90D46E19762759EB08FDEF906E297DB4A6388C8B90025470EA7BDC2764"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_3.png",
+    "SHA256": "93C93A02D7CC294DD2A2761543C45AF3A0D048320A712AF3CDB0F2AB60CFF5E5"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_4.png",
+    "SHA256": "B36766D11CCDB4D5381A803765DA4A12DCE941DA476522817865D9DF9FACDBAC"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_5.png",
+    "SHA256": "C0009EA4BC6DF6AF63B979030E3A909F785B16A12A98C0AF158D3BC720A9756A"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_6.png",
+    "SHA256": "3EE900D025928EEC10160BCCB2820897DC12F552E6EFA017726249B7B3A5AE6C"
+  },
+  {
+    "Resource": "assets/skins/orangelonghair/walk_7.png",
+    "SHA256": "B0A66E1119E670A462B75ECE3E388D2F6CA806071E44F892ABFE4864D7B83DE9"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_0.png",
+    "SHA256": "F2FD9C25EB4F647350EEC3BB07DE1998A68269E589E28C9D9F021F67F36055D6"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_1.png",
+    "SHA256": "769766DD902FD088C03C463AC5914B773E8232DCADEFC0D024085D4053C9A52F"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_2.png",
+    "SHA256": "12A8524D5264250B5BC4B838CC1252BBD7045E84B52BAE284F840D7AFFD62947"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_3.png",
+    "SHA256": "140443C91EF637397DEE5B1EBC27EEAB6946EE068EFA7982AB45AD8CB58D5846"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_4.png",
+    "SHA256": "8E5DF31D49752161C4054DA337854D17BE7CB3C8E6B82150C60937141311F374"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_5.png",
+    "SHA256": "596D5184C539945F500DBFF3AF6834D6EA65C495F53C4A49EFD9661906ED0157"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_6.png",
+    "SHA256": "2C8B21693F87FAE761636958A98B1EB0CAFF9BC250053CFF3B25957F1FD4A059"
+  },
+  {
+    "Resource": "assets/skins/ragdoll/walk_7.png",
+    "SHA256": "1D3F703E57E28399B22ACE7CF44101098CC85FCAC845A266396FEE954D0407E8"
+  },
+  {
+    "Resource": "assets/skins/schnauzer/walk_0.png",
+    "SHA256": "F5B03ADA74BCF0E21A15FFAC9BD7DEDDDEEBF02787FE74F9C031B4C4DC5D4B09"
+  },
+  {
+    "Resource": "assets/skins/schnauzer/walk_1.png",
+    "SHA256": "F4708D203169FE566E4147E7E4CFFCEB55FD386A6862C5473F1FD61D0D7AC71A"
+  },
+  {
+    "Resource": "assets/skins/schnauzer/walk_2.png",
+    "SHA256": "945C5888D5EF54C8EAD9AC8E97E0433122E430C1FA60374D391F7770FFAA1471"
+  },
+  {
+    "Resource": "assets/skins/schnauzer/walk_3.png",
+    "SHA256": "6A71E933816ABC3DB8D012C39CFA79083CD35621965D8286ACFD25A2735D6817"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_0.png",
+    "SHA256": "537BED7D38FC6C94CC715D9A259866FB743AC6CACC7D36A563D420B3B467DC13"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_1.png",
+    "SHA256": "B3803B5BA846084013C81092FB94A04ED18CDB198B39DFDDAE49D1D130013BB1"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_2.png",
+    "SHA256": "BA3C38AA2104026C8ECAC026754992A057DDC522460C7E106032521E443A6EE6"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_3.png",
+    "SHA256": "09A5540BD881CF233D467E45A5D8A2189233B8D182ACE5906CDD7BCAB885BDD2"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_4.png",
+    "SHA256": "FC23E48BC011690695C19F9AE8CBA9A07BFBE1A5D6D08714E986E4A3C1BD62AF"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_5.png",
+    "SHA256": "A47F8B110C0B2CBF27A8E0C0811C39FDA2138CEA496829BF3C4AE488409939F9"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_6.png",
+    "SHA256": "2E68D1CE7E6C08F42BF71BAA036AAFC8B6E89BD8141FF5977712C93CBF8DF6F2"
+  },
+  {
+    "Resource": "assets/sprites/highdpi/walk_v11_7.png",
+    "SHA256": "1583976003F8D36B9004C62B92303CFF06BB7C0CBCEFA94D10A1B44D543CD2FE"
+  }
+]

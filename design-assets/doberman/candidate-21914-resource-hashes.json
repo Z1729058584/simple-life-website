@@ -1,0 +1,198 @@
+[
+  {
+    "Resource": "assets/skins/doberman/adult/direction_back.png",
+    "SHA256": "311C3199F97D5A2293F1877D92618661BF04513232023325353AA381F5D4844E"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_front.png",
+    "SHA256": "36B0C25D362CBB3442553FB0522EBCEED651FC884666C02BE2036663FD28F397"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_left_back.png",
+    "SHA256": "99183C4E83EC99CFF04F38C7F03D8AD7CF27364F18F4A5D37FB58939848EC302"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_left_front.png",
+    "SHA256": "D323BCF39957A97B5846D3C4129D94CFBD741602EC2A956DD77FA9003BC6FF8B"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_left.png",
+    "SHA256": "8DFDE0C11E0EC3934EF65E8ABFF1E712D84C2C4296E6271458C8E7794994DB9D"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_right_back.png",
+    "SHA256": "639E56398A061D4BAB0042633EFAC02444E4C9E810D1FA7D7A32099528344D4B"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_right_front.png",
+    "SHA256": "A8808E384690C78B6E0019B1B6EDE9BDC1A1F95BC829553B3B8EE98BC1138074"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/direction_right.png",
+    "SHA256": "422F3AA0627AF985BD24485D155F51DC139AD07EE8D587C80633358D13051BD9"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/eat_0.png",
+    "SHA256": "8EF07151E88BA70AF0CEB314414F02FED5B666C8B59D4DEB2CAA5008A6F3A78C"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/hello_0.png",
+    "SHA256": "AFDDD400EC6AFA5AE4AE6A123EA62B275FFE6ED14B651B24DC9157617DD93EB9"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/idle_0.png",
+    "SHA256": "36B0C25D362CBB3442553FB0522EBCEED651FC884666C02BE2036663FD28F397"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/sleep_0.png",
+    "SHA256": "58BEC67F76FD1A235934BA831BE7ED80EB0C6CDF88E231CC52EC6A6D7E8EBCEA"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/walk_0.png",
+    "SHA256": "7BA4FDF70E3638536507390E89C6DE7DEE5A94A3238A10C6374A7D84781D256D"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/walk_1.png",
+    "SHA256": "55C9F201679CA37118D54CCE2876FC258608C548FCE381F1BA2AFB730B02ADCE"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/walk_2.png",
+    "SHA256": "CAE7AEF59EB321912D27D71191863A5174248E9B460CD60BF7A704CB2D5446B5"
+  },
+  {
+    "Resource": "assets/skins/doberman/adult/walk_3.png",
+    "SHA256": "1016A9278E9637987B457E09CF5D1EADBFB96EAF00B4AB1EBC7EF428C6F5F9A5"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_back.png",
+    "SHA256": "76BAB78B90E6571ECDBBCB89D53C3790A26A62ABD34E6555FB086E5C770519BD"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_front.png",
+    "SHA256": "0A0669C036D16499465C1E14F89160ABE52B5568E9329FE9CB12800389B4DD85"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_left_back.png",
+    "SHA256": "6837828D4BA52F4C3CF57C3F098CA2D98E5D2058499C284728D2C91958770567"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_left_front.png",
+    "SHA256": "8ABDA28949CFB7B947248C43C71CC365B3CE0142256A576E77250EB82351FF31"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_left.png",
+    "SHA256": "E712B38A520CBF806C5C90155C91B7D28B474CC1117284EEE89C5ABAD2708197"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_right_back.png",
+    "SHA256": "B4903FB833FAB87A2694A8E6EF7F2DF62CA9F831A75120EF620AA604FDB27657"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_right_front.png",
+    "SHA256": "DFD2D579E3A91F91AF52553968F2E9E24A0579FA30E5944EF02C5A82A57BF535"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/direction_right.png",
+    "SHA256": "59FD6D6D06C24797BFB43E2C37971FC2AFBF41AA212EFE7F644A2AC0DF530BD4"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/eat_0.png",
+    "SHA256": "3E6C8910A02F755F179046ED76D7C365A40DFAB9000A2DEF64C7938A039CB7C8"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/hello_0.png",
+    "SHA256": "DA1A0846ADB2CD857D2CB18A893FC34D120C44150B2FA8A0BD17A3ED8662FE1F"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/idle_0.png",
+    "SHA256": "0A0669C036D16499465C1E14F89160ABE52B5568E9329FE9CB12800389B4DD85"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/sleep_0.png",
+    "SHA256": "E51AE0F33ECE2CDC2950C41574C8648A52AD928416C0342D7A41B9D1BF672D8C"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/walk_0.png",
+    "SHA256": "D403629B5E4D8ADF93718B46738355F1E031E412D769380FC850F3DE8ECC1474"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/walk_1.png",
+    "SHA256": "67F7D9C4B7FA86F23FAF081368B610588E05D1C9C9BCFED6A51E6E84BCFF63C9"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/walk_2.png",
+    "SHA256": "7D473AAC6B921E807558C89B0450C57797D1510502DEDE7715B32A24067F94B6"
+  },
+  {
+    "Resource": "assets/skins/doberman/junior/walk_3.png",
+    "SHA256": "CDBEBBF27F4C335E1D92D43E2417ACAD8B6EE22EAC294E7F6F7172208684C8A7"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_back.png",
+    "SHA256": "2021E445D03E5AAB1AFD1E370DE574BAC7A9DAD8FE4B5569CCA52AFAF709ECE3"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_front.png",
+    "SHA256": "715A7F0DF7FC49B60719E22FB49CA8BF1EAC675089B13F5FC50B3559B8AE7149"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_left_back.png",
+    "SHA256": "1930CABA7048D2FF845A714BC1945F9D290A07C2BD35EBBFC9F86CE3660A909D"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_left_front.png",
+    "SHA256": "FEFEA27183D35314B798748F580DB43AD40F0BD53C957EB65D398B5BB9C207D5"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_left.png",
+    "SHA256": "6CCBF2F85351B34C6E94C09DE90F170A66ADB83FD1C8D3E6FDAEFD60BCE0B770"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_right_back.png",
+    "SHA256": "9F57DDBCD41CCF9065502FC50640B8BECCDA29E9690EC9D039E5FD3B2316BD2E"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_right_front.png",
+    "SHA256": "E877E88B57E166CB91235BC1DE28C319F1397E6B35A95F49FBB0D211BB675C99"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/direction_right.png",
+    "SHA256": "0C64FA5A4323E2EE7D28C60F536E6C9DF831F45C9450869091FA656DDF9401B6"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/eat_0.png",
+    "SHA256": "0B43A44137FB240EAFCE833EBE5B64B582EAC65A8924A193A21A2B0948BBDCB9"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/hello_0.png",
+    "SHA256": "FBE5C20D6CFE5CC750560DEF99EF1806D2C857779517FE851A5C78225ED96DCB"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/idle_0.png",
+    "SHA256": "715A7F0DF7FC49B60719E22FB49CA8BF1EAC675089B13F5FC50B3559B8AE7149"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/sleep_0.png",
+    "SHA256": "5C88A814FF2B56AC94C18463B423AFF243EC1A96BB635E71B2798D3C1B39A96D"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/walk_0.png",
+    "SHA256": "CDB7B8C1B4C23D5D1623766579B98B095FA6FF4C613AA06D9A37A5B914313787"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/walk_1.png",
+    "SHA256": "ECE4C615BA352D0E8FA8B7E1966C930FF508B5EB406CEB361FBD98130DD495F1"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/walk_2.png",
+    "SHA256": "35B18AA3FC7AB56BFF1AE856BB4BB92A763AAA0F4956AACFD0387B574CEAE53E"
+  },
+  {
+    "Resource": "assets/skins/doberman/puppy/walk_3.png",
+    "SHA256": "AF29ACB21BACCF255A9FFC5FF7F8E6FC8E62415082A92FB1D4B28ECF2118B7C6"
+  },
+  {
+    "Resource": "assets/skins/schnauzer/walk_1.png",
+    "SHA256": "1876F0ED66A12777C79DA209EAABB1A6D6220238E44E4321189813F9D1DDDBB5"
+  }
+]
