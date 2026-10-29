@@ -6,6 +6,11 @@ let token = sessionStorage.getItem('pet-home-token') || '';
 let current;
 let claimedPet = false;
 let commerceState;
+let reviewEnabled = false;
+let reviewPage = 0;
+let reviewPages = 0;
+const reviewStates = { PENDING:'待人工审核', APPROVED:'审核通过（未公开）', REJECTED:'已退回', WITHDRAWN:'已撤回', STALE:'内容变更，审核失效', EXPIRED:'审核快照已到期' };
+const reviewReasons = { SAFETY:'整体安全风险', SEXUAL_CONTENT:'色情或性剥削风险', MINORS:'未成年人保护', VIOLENCE:'暴力或自伤风险', HATE_HARASSMENT:'仇恨或骚扰', PRIVACY:'隐私或肖像授权', FRAUD_LINKS:'诈骗、广告或链接', COPYRIGHT:'版权或素材授权', ILLEGAL_CONTENT:'其他违法内容' };
 const advancedSyncEnabled = false;
 let noticeTimer;
 const notice = (message) => {
@@ -59,7 +64,18 @@ function render() {
   if (!h.entries.length) $('entries').append(el('p',publicId ? '还没有公开的回忆。' : '这里还很安静，记下你们的第一段回忆吧。'));
   for (const entry of h.entries) {
     const card=el('div'); card.className='entry';card.append(el('h3',entry.title),el('p',entry.text));
-    if (!publicId) { const remove=el('button','删除'); remove.className='secondary';remove.onclick=()=>{if(confirm('删除这条回忆及其照片引用？'))mutate(async()=>{const h=structuredClone(current.home);h.entries=h.entries.filter(e=>e.id!==entry.id);await save(h);});};card.append(remove); }
+    if (!publicId) { const remove=el('button','删除'); remove.className='secondary';remove.onclick=()=>{if(confirm('删除这条回忆及其照片引用？'))mutate(async()=>{const h=structuredClone(current.home);h.entries=h.entries.filter(e=>e.id!==entry.id);await save(h);await loadReviews();});};card.append(remove);
+      if (reviewEnabled) {
+        const submit = el('button','提交这条回忆供人工审核'); submit.className='secondary'; submit.type='button';
+        submit.onclick = () => {
+          if (!confirm('同意将此条回忆的标题、正文和内置配图交给网站管理员审核？其他私密草稿不会提交；审核通过也不会公开。')) return;
+          mutate(async () => {
+            await api(`/api/pet-home/entries/${encodeURIComponent(entry.id)}/review`, { method:'POST', body:JSON.stringify({ homeVersion:current.version, consent:true }) });
+            current = await api('/api/pet-home'); await loadReviews(); render(); notice('已提交人工审核；原记录仍为私密，不会自动公开。');
+          });
+        }; card.append(submit);
+      }
+    }
     $('entries').append(card);
     if(entry.photo){const fig=el('figure');fig.append(photo(entry.photo,entry.title),el('figcaption',entry.title));$('photos').append(fig);}
   }
@@ -70,12 +86,43 @@ async function save(home, message='已保存'){
   current=await api('/api/pet-home',{method:'PUT',body:JSON.stringify({version:current.version,home:privateHome})});
   render();notice(message);
 }
-async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);if(commerceState)renderCommerce(commerceState);}}
+async function mutate(action){const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.message);}finally{buttons.forEach(b=>b.disabled=false);if(commerceState)renderCommerce(commerceState);reviewPrevious.disabled=reviewPage===0;reviewNext.disabled=reviewPage+1>=reviewPages;}}
 $('auth-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=result.token;sessionStorage.setItem('pet-home-token',token);e.target.reset();if(returnTo){location.replace(returnTo);return;}await load();notice('欢迎回家');});};
 $('profile-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const name=f.get('name').trim();const renamed=name!==current.home.name;mutate(()=>save({...current.home,name,personality:f.get('personality'),likes:f.get('likes'),published:false},renamed?'名字已保存':'已保存'));};
 $('entry-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);mutate(async()=>{const home=structuredClone(current.home);home.entries.push({id:crypto.randomUUID(),title:f.get('title'),text:f.get('text'),photo:f.get('photo'),shared:false});await save(home);e.target.reset();});};
 $('logout').onclick=()=>{sessionStorage.removeItem('pet-home-token');location.href='/home.html';};
 $('export').onclick=()=>mutate(async()=>{const data=await api('/api/pet-home/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='pet-home.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已导出小家资料和回忆');});
+const reviewSection = el('section'); reviewSection.className = 'home-section owner'; reviewSection.id = 'memory-reviews';
+const reviewNotice = el('p'); const reviewList = el('div'); const reviewPager = el('div');
+const reviewPrevious = el('button','上一页'), reviewNext = el('button','下一页'), reviewPosition = el('span');
+reviewPrevious.type = reviewNext.type = 'button';
+reviewPrevious.onclick = () => mutate(async () => { if (reviewPage > 0) reviewPage--; await loadReviews(); });
+reviewNext.onclick = () => mutate(async () => { reviewPage++; await loadReviews(); });
+reviewPager.append(reviewPrevious, reviewPosition, reviewNext);
+reviewSection.append(el('h2','回忆审核记录'), reviewNotice, reviewList, reviewPager);
+$('memories').append(reviewSection);
+async function loadReviews() {
+  try {
+    const data = await api(`/api/pet-home/reviews?page=${reviewPage}&size=20`); reviewEnabled = data.reviewEnabled; reviewPages = data.totalPages;
+    reviewNotice.textContent = reviewEnabled ? '仅在你逐条确认后送交人工审核；审核通过不等于公开，公开分享仍关闭。' : '人工审核尚未启用；私密回忆仍可正常保存，公开分享仍关闭。';
+    reviewList.replaceChildren();
+    for (const r of data.items) {
+      const row = el('p', `${reviewStates[r.status]} · ${new Date(r.submittedAt).toLocaleString()}${r.reason ? ` · 请检查：${reviewReasons[r.reason] || '内容风险'}` : ''} `);
+      if (!['WITHDRAWN','STALE','EXPIRED'].includes(r.status)) {
+        const withdraw = el('button','撤回并删除审核快照'); withdraw.type='button'; withdraw.className='secondary';
+        withdraw.onclick = () => { if (confirm('撤回此条审核并删除审核快照？私密原记录不会删除。')) mutate(async () => {
+          await api(`/api/pet-home/reviews/${encodeURIComponent(r.id)}/withdraw`, { method:'POST', body:JSON.stringify({version:r.version}) }); await loadReviews();
+        }); }; row.append(withdraw);
+      }
+      reviewList.append(row);
+    }
+    reviewPosition.textContent = `第 ${data.totalPages ? reviewPage+1 : 0} / ${data.totalPages} 页`;
+    reviewPrevious.disabled = reviewPage===0; reviewNext.disabled = reviewPage+1>=data.totalPages; reviewPager.hidden = data.totalPages<=1;
+  } catch {
+    reviewEnabled = false; reviewList.replaceChildren(); reviewPager.hidden = true;
+    reviewNotice.textContent = '审核状态暂不可用；请稍后刷新。私密保存不受影响，公开分享仍关闭。';
+  }
+}
 const accountSection = el('section');
 accountSection.id = 'account-sync';
 accountSection.className = 'home-section owner account-sync';
@@ -205,5 +252,5 @@ async function buy(productId) {
 $('claim-pet').onclick = () => claimedPet ? location.assign('/claim.html') : claimPet();
 $('buy-skin').onclick = () => claimedPet ? buy('orange-longhair') : claimPet();
 $('buy-ai').onclick = () => buy('ai-100');
-async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');render();if(!publicId){await loadConnection();await loadCommerce();}}
+async function load(){current=await api(publicId?`/api/public/pet-homes/${encodeURIComponent(publicId)}`:'/api/pet-home');if(!publicId)await loadReviews();render();if(!publicId){await loadConnection();await loadCommerce();}}
 if(publicId || token)load().then(()=>{if(returnTo && !publicId)location.replace(returnTo);}).catch(e=>{if(publicId)$('auth').hidden=true;notice(e.message);});

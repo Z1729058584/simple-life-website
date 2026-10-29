@@ -39,7 +39,9 @@ class AccountServiceTest {
             mock(ConversationTurnRepository.class), mock(PetHomeRepository.class),
             mock(PetDeviceRepository.class), mock(PetClaimRepository.class),
             mock(GameSaveRepository.class), orders, mock(SkinEntitlementRepository.class),
-            mock(AiCreditWalletRepository.class), mock(AiUsageRepository.class));
+            mock(AiCreditWalletRepository.class), mock(AiUsageRepository.class),
+            mock(com.example.memoryassistant.repository.MemoryReviewRepository.class),
+            mock(com.example.memoryassistant.repository.MemoryReviewAuditRepository.class));
         service.deleteAccount("owner");
 
         assertEquals("buyer@example.com", paid.getBuyerEmail());

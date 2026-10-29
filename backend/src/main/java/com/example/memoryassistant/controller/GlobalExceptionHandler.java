@@ -66,7 +66,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError(ex.getMessage(), LocalDateTime.now()));
     }
 
-    @ExceptionHandler({ GameSaveConflictException.class, OptimisticLockingFailureException.class })
+    @ExceptionHandler({ GameSaveConflictException.class, OptimisticLockingFailureException.class,
+        com.example.memoryassistant.service.MemoryReviewService.Conflict.class })
     public ResponseEntity<ApiError> handleConflict(Exception ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(
             "云端数据已变化，请重新读取并比较后再保存", LocalDateTime.now()));

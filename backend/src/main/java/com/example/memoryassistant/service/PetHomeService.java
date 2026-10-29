@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class PetHomeService {
     private final PetHomeRepository homes;
     private final ObjectMapper json;
-    public PetHomeService(PetHomeRepository homes, ObjectMapper json) {
+    private final MemoryReviewService reviews;
+    public PetHomeService(PetHomeRepository homes, ObjectMapper json, MemoryReviewService reviews) {
         this.homes = homes;
         this.json = json;
+        this.reviews = reviews;
     }
     public record View(String publicId, Long version, PetHomeDocument home, String skin, String lastSyncedAt) {}
     public record Profile(String name, Long version) {}
@@ -47,7 +49,7 @@ public class PetHomeService {
         if (!java.util.Objects.equals(expectedVersion, entity.getVersion())) {
             throw new IllegalArgumentException("小家已在其他页面更新，请刷新后重试");
         }
-        // Public user content has no moderation workflow yet. Keep owner drafts private.
+        // Review approval is not publication authority. Public sharing remains closed.
         if (document.published() || document.entries().stream().anyMatch(PetHomeDocument.Entry::shared)) {
             throw new IllegalArgumentException("公开分享暂未开放，请取消公开或分享后保存；私密回忆仍可正常保存");
         }
@@ -67,6 +69,7 @@ public class PetHomeService {
             throw new IllegalArgumentException("小家资料格式错误");
         }
         if (fromDesktop) entity.setLastSyncedAt(LocalDateTime.now(ZoneOffset.UTC));
+        reviews.invalidateChanged(userId, normalized);
         return view(homes.saveAndFlush(entity));
     }
     public View shared(String publicId) {

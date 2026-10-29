@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class PetHomeServiceTest {
     final PetHomeRepository repository = mock(PetHomeRepository.class);
     final ObjectMapper mapper = new ObjectMapper();
-    final PetHomeService service = new PetHomeService(repository, mapper);
+    final PetHomeService service = new PetHomeService(repository, mapper, mock(MemoryReviewService.class));
     PetHomeEntity saved(boolean published) throws Exception {
         var entity = new PetHomeEntity();
         entity.setUserId("owner"); entity.setVersion(2L);

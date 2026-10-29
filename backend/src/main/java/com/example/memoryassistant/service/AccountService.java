@@ -26,6 +26,8 @@ public class AccountService {
     private final com.example.memoryassistant.repository.SkinEntitlementRepository skinEntitlementRepository;
     private final com.example.memoryassistant.repository.AiCreditWalletRepository aiCreditWalletRepository;
     private final com.example.memoryassistant.repository.AiUsageRepository aiUsageRepository;
+    private final com.example.memoryassistant.repository.MemoryReviewRepository reviews;
+    private final com.example.memoryassistant.repository.MemoryReviewAuditRepository reviewAudit;
 
     public AccountService(
         UserRepository userRepository,
@@ -38,7 +40,9 @@ public class AccountService {
         com.example.memoryassistant.repository.CommerceOrderRepository commerceOrderRepository,
         com.example.memoryassistant.repository.SkinEntitlementRepository skinEntitlementRepository,
         com.example.memoryassistant.repository.AiCreditWalletRepository aiCreditWalletRepository,
-        com.example.memoryassistant.repository.AiUsageRepository aiUsageRepository
+        com.example.memoryassistant.repository.AiUsageRepository aiUsageRepository,
+        com.example.memoryassistant.repository.MemoryReviewRepository reviews,
+        com.example.memoryassistant.repository.MemoryReviewAuditRepository reviewAudit
     ) {
         this.userRepository = userRepository;
         this.memoryRepository = memoryRepository;
@@ -51,6 +55,8 @@ public class AccountService {
         this.skinEntitlementRepository = skinEntitlementRepository;
         this.aiCreditWalletRepository = aiCreditWalletRepository;
         this.aiUsageRepository = aiUsageRepository;
+        this.reviews = reviews;
+        this.reviewAudit = reviewAudit;
     }
 
     public AccountExport export(String userId) {
@@ -68,6 +74,8 @@ public class AccountService {
 
     @Transactional
     public void clearData(String userId) {
+        reviewAudit.deleteByUserId(userId);
+        reviews.deleteByUserId(userId);
         petDeviceRepository.deleteByUserId(userId);
         gameSaveRepository.deleteById(userId);
         petHomeRepository.findById(userId).ifPresent(petHomeRepository::delete);
