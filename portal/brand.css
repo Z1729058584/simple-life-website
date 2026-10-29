@@ -1,0 +1,21 @@
+/* The supplied photograph is the brand source; do not substitute a generated pet. */
+header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+header .brand-logo {
+  display: block;
+  width: 48px;
+  height: 56px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+header .brand-copy { line-height: 1.35; }
+@media (max-width: 760px) {
+  header .brand { gap: 10px; }
+  header .brand-logo { width: 38px; height: 44px; border-radius: 9px; }
+}

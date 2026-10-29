@@ -134,7 +134,7 @@ def main():
     with tarfile.open(archive) as source:
         source.extractall(JOB / "legacy", filter="data")
     with (JOB / "legacy-build.log").open("wb") as log:
-        subprocess.run([str(MAVEN), "-q", "-DskipTests", "package"], cwd=JOB / "legacy/backend", env=ENV,
+        subprocess.run([str(MAVEN), "-o", "-q", "-DskipTests", "package"], cwd=JOB / "legacy/backend", env=ENV,
             stdout=log, stderr=subprocess.STDOUT, check=True)
     old_jar = JOB / "legacy/backend/target/memory-assistant-backend-0.0.1-SNAPSHOT.jar"
     old = Server(old_jar, "legacy-create")
@@ -162,18 +162,16 @@ def main():
         verify("default_off_and_public_off", not listing["reviewEnabled"] and not listing["publicSharingEnabled"])
         view = new.ok("GET", "/api/pet-home", owner["token"])
         verify("disabled_submission_refused", new.call("POST", "/api/pet-home/entries/one/review", owner["token"],
-            {"homeVersion": view["version"], "consent": True})[0] == 403)
+            {"homeVersion": view["version"], "consent": True})[0] == 410)
     finally:
         new.stop()
     new = Server(NEW_JAR, "upgrade-explicit-test-enable", admin["user"]["id"], True)
     try:
         view = new.ok("GET", "/api/pet-home", owner["token"])
-        review = new.ok("POST", "/api/pet-home/entries/one/review", owner["token"], {"homeVersion": view["version"], "consent": True})
-        detail = new.ok("GET", "/api/admin/memory-reviews/" + review["id"], admin["token"])
-        categories = new.ok("GET", "/api/admin/memory-reviews", admin["token"])["categories"]
-        approved = new.ok("POST", "/api/admin/memory-reviews/" + review["id"] + "/decision", admin["token"],
-            {"version": detail["review"]["version"], "approve": True, "checked": categories})
-        verify("real_local_approval_is_not_publication", approved["status"] == "APPROVED" and
+        verify("legacy_flag_cannot_enable_submission", new.call("POST", "/api/pet-home/entries/one/review", owner["token"],
+            {"homeVersion": view["version"], "consent": True})[0] == 410)
+        verify("legacy_admin_review_is_retired", new.call("GET", "/api/admin/memory-reviews", admin["token"])[0] == 410)
+        verify("public_sharing_stays_closed",
             new.call("GET", "/api/public/pet-homes/" + view["publicId"])[0] == 403)
         view = new.ok("GET", "/api/pet-home", owner["token"])
         new.ok("PUT", "/api/pet-home", owner["token"], {"version": view["version"], "home": home_doc("synthetic private baseline", True)})
@@ -215,14 +213,14 @@ def preview(smoke=False, moderation=True):
         boot.stop()
     app = Server(NEW_JAR, "preview-serve", admin["user"]["id"], moderation, static=True)
     try:
-        for name in ("home.html", "reviews.html", "reviews.js", "home.js", "admin.css"):
+        for name in ("home.html", "reviews.html", "home.js", "admin.css", "brand.css", "assets/site-logo.jpg"):
             with OPENER.open(app.base + "/" + name, timeout=15) as response:
                 verify("static_" + name, response.status == 200 and len(response.read()) > 0)
         state = app.ok("GET", "/api/pet-home/reviews", owner["token"])
-        verify("preview_only_gate_matches_request", state["reviewEnabled"] == moderation and state["publicSharingEnabled"] is False)
+        verify("manual_review_retired_and_public_closed", state["reviewEnabled"] is False and state["publicSharingEnabled"] is False)
         if smoke:
             print(json.dumps({"result":"PASS", "mode":"local HTTP static smoke", "checks":len(CHECKS),
-                "moderation_enabled_in_synthetic_preview":moderation, "production_connected":False}))
+                "manual_review_enabled":False, "production_connected":False}))
         else:
             print("SYNTHETIC LOCAL PREVIEW ONLY; no production accounts, payment or AI calls.", flush=True)
             print("Home: " + app.base + "/home.html\nReview: " + app.base + "/reviews.html", flush=True)

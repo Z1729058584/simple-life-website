@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.example.memoryassistant.entity.MemoryReviewEntity.Status.*;
 
-/** Human review only: no keyword-based or model-based automatic approval. Public reads stay closed. */
+/** Legacy review retention/withdrawal. Manual submission/admin routes are retired at the HTTP boundary. */
 @Service
 public class MemoryReviewService {
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager manager;
@@ -50,7 +50,7 @@ public class MemoryReviewService {
         return PageRequest.of(page, size, Sort.by(Sort.Order.desc("submittedAt"), Sort.Order.asc("id")));
     }
     private Listing listing(Page<MemoryReviewEntity> rows) {
-        return new Listing(enabled, false, List.of(Category.values()), rows.map(this::item).getContent(), rows.getNumber(), rows.getTotalPages());
+        return new Listing(false, false, List.of(Category.values()), rows.map(this::item).getContent(), rows.getNumber(), rows.getTotalPages());
     }
     public Listing mine(String owner, int page, int size) { return listing(reviews.findByUserId(owner, paging(page, size))); }
     public Listing queue(String admin, MemoryReviewEntity.Status status, int page, int size) {
@@ -167,7 +167,6 @@ public class MemoryReviewService {
     @org.springframework.scheduling.annotation.Scheduled(initialDelay = 3600000, fixedDelay = 3600000)
     @Transactional
     public void purgeExpired() {
-        if (!enabled) return;
         var batch = PageRequest.of(0, 1000);
         reviews.findBySubmittedAtBeforeAndSnapshotIsNotNull(Instant.now().minus(30, ChronoUnit.DAYS), batch).forEach(this::expire);
         for (var r : reviews.findBySubmittedAtBefore(Instant.now().minus(90, ChronoUnit.DAYS), batch)) {

@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     "app.deepseek-api-key=",
     "app.alipay.merchant-private-key=",
     "app.alipay.public-key=",
+    "app.memory-screening.blocked-terms=合成限制词",
     "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -95,6 +96,31 @@ class DesktopContractHttpTest {
     @Autowired private ObjectMapper json;
     @Autowired private SkinEntitlementRepository entitlements;
     private final HttpClient http = HttpClient.newHttpClient();
+
+    @Test
+    void pairedDesktopWritesScreenNewAndEditedMemoriesWithoutChangingStoredDataOnRejection() throws Exception {
+        Account owner = register(); claim(owner);
+        Device desktop = pair(owner, List.of("pet-home"));
+        Map<String,Object> entry = Map.of("id","one","title","普通标题","text","普通日常","photo","","shared",false);
+        Map<String,Object> home = Map.of("name","小强","personality","","likes","","published",false,"entries",List.of(entry));
+        body(request("PUT","/api/desktop/pet-home",null,desktop.token(),Map.of("home",home)));
+        // SQLite stores timestamps at millisecond precision; compare persisted reads, not the pre-flush response.
+        JsonNode before = body(request("GET","/api/desktop/pet-home",null,desktop.token(),null));
+        for (String id : List.of("one","new-entry")) {
+            for (String field : List.of("title","text")) {
+                var blockedEntry = new java.util.HashMap<String,Object>(entry);
+                blockedEntry.put("id",id); blockedEntry.put(field,"合 成\u200b限制词");
+                var blockedHome = new java.util.HashMap<String,Object>(home);
+                blockedHome.put("entries",List.of(blockedEntry));
+                var result = request("PUT","/api/desktop/pet-home",null,desktop.token(),
+                    Map.of("version",before.get("version").asLong(),"home",blockedHome));
+                assertEquals(400,result.statusCode(),result.body());
+                assertEquals(before,body(request("GET","/api/pet-home",owner.jwt(),null,null)));
+                assertEquals(before,body(request("GET","/api/desktop/pet-home",null,desktop.token(),null)));
+            }
+        }
+        assertEquals(403,request("GET","/api/public/pet-homes/"+before.get("publicId").asText(),null,null,null).statusCode());
+    }
 
     @Test
     void websiteNameIsReadableByAnyPairedDeviceButCannotBeChangedByDesktop() throws Exception {

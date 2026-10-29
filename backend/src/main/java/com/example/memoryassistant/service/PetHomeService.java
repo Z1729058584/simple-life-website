@@ -16,10 +16,12 @@ public class PetHomeService {
     private final PetHomeRepository homes;
     private final ObjectMapper json;
     private final MemoryReviewService reviews;
-    public PetHomeService(PetHomeRepository homes, ObjectMapper json, MemoryReviewService reviews) {
+    private final MemoryKeywordScreening screening;
+    public PetHomeService(PetHomeRepository homes, ObjectMapper json, MemoryReviewService reviews, MemoryKeywordScreening screening) {
         this.homes = homes;
         this.json = json;
         this.reviews = reviews;
+        this.screening = screening;
     }
     public record View(String publicId, Long version, PetHomeDocument home, String skin, String lastSyncedAt) {}
     public record Profile(String name, Long version) {}
@@ -63,6 +65,7 @@ public class PetHomeService {
         }
         PetHomeDocument normalized = new PetHomeDocument(name, document.personality(), document.likes(),
             document.published(), document.entries());
+        screening.checkChanges(entity.getDocument() == null ? null : view(entity).home(), normalized);
         try {
             entity.setDocument(json.writeValueAsString(normalized));
         } catch (JsonProcessingException ex) {

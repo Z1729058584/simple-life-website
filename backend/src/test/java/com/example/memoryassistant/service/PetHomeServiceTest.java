@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class PetHomeServiceTest {
     final PetHomeRepository repository = mock(PetHomeRepository.class);
     final ObjectMapper mapper = new ObjectMapper();
-    final PetHomeService service = new PetHomeService(repository, mapper, mock(MemoryReviewService.class));
+    final PetHomeService service = new PetHomeService(repository, mapper, mock(MemoryReviewService.class), new MemoryKeywordScreening("合成限制词"));
     PetHomeEntity saved(boolean published) throws Exception {
         var entity = new PetHomeEntity();
         entity.setUserId("owner"); entity.setVersion(2L);
@@ -27,6 +27,14 @@ class PetHomeServiceTest {
         when(repository.findById("new")).thenReturn(Optional.empty());
         var view = service.read("new");
         assertFalse(view.home().published()); assertNull(view.lastSyncedAt()); assertNull(view.publicId());
+    }
+    @Test void browserAndDesktopBothRejectRestrictedMemoriesBeforePersistence() {
+        when(repository.findById("owner")).thenReturn(Optional.empty());
+        var document = new PetHomeDocument("小强", "", "", false, List.of(
+            new PetHomeDocument.Entry("one", "正常", "合成限制词", "", false)));
+        assertThrows(IllegalArgumentException.class, () -> service.save("owner", null, document));
+        assertThrows(IllegalArgumentException.class, () -> service.saveFromDesktop("owner", null, document));
+        verify(repository, never()).saveAndFlush(any());
     }
     @Test void publicViewIsClosedEvenForPreviouslyPublishedHomes() throws Exception {
         var entity = saved(true);

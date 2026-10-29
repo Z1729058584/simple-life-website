@@ -53,8 +53,14 @@ class MemoryReviewServiceTest {
         assertEquals(MemoryReviewEntity.Status.EXPIRED,r.getStatus()); assertNull(r.getSnapshot());
         verify(audit).deleteByReviewId(old.getId()); verify(reviews).delete(old); verifyNoInteractions(homes);
     }
-    @Test void disabledSchedulerDoesNotMutateStoredReviews() {
-        service(false).purgeExpired(); verifyNoInteractions(reviews,audit,homes);
+    @Test void retiredWorkflowStillPurgesExpiredLegacySnapshots() {
+        var legacy=review(); legacy.setSubmittedAt(Instant.now().minus(31,ChronoUnit.DAYS));
+        when(reviews.findBySubmittedAtBeforeAndSnapshotIsNotNull(any(),any())).thenReturn(List.of(legacy));
+        when(reviews.findBySubmittedAtBefore(any(),any())).thenReturn(List.of());
+        service(false).purgeExpired();
+        assertNull(legacy.getSnapshot());
+        assertEquals(MemoryReviewEntity.Status.EXPIRED,legacy.getStatus());
+        verifyNoInteractions(homes);
     }
     @Test void missingConsentDoesNotReadAnyPrivateHome() {
         assertThrows(IllegalArgumentException.class,()->service(true).submit("owner","one",0L,false));

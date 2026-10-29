@@ -21,13 +21,17 @@ public class MemoryReviewController {
     public record Decision(@NotNull @PositiveOrZero Long version, @NotNull Boolean approve,
         @NotNull Set<@NotNull Category> checked, Category reason) {}
     private <T> ResponseEntity<T> ok(T body) { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body); }
+    private ResponseEntity<?> retired() {
+        return ResponseEntity.status(HttpStatus.GONE).cacheControl(CacheControl.noStore())
+            .body(java.util.Map.of("message", "人工审核已取消；保存回忆时由后端自动检查文字，公开分享仍关闭"));
+    }
     @GetMapping("/api/pet-home/reviews")
     public ResponseEntity<?> mine(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
         return ok(reviews.mine(CurrentUser.id(), page, size));
     }
     @PostMapping("/api/pet-home/entries/{entryId}/review")
     public ResponseEntity<?> submit(@PathVariable String entryId, @Valid @RequestBody Submission data) {
-        return ok(reviews.submit(CurrentUser.id(), entryId, data.homeVersion(), data.consent()));
+        return retired();
     }
     @PostMapping("/api/pet-home/reviews/{id}/withdraw")
     public ResponseEntity<?> withdraw(@PathVariable String id, @Valid @RequestBody Version data) {
@@ -36,13 +40,13 @@ public class MemoryReviewController {
     @GetMapping("/api/admin/memory-reviews")
     public ResponseEntity<?> queue(@RequestParam(defaultValue="PENDING") MemoryReviewEntity.Status status,
         @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return ok(reviews.queue(CurrentUser.id(), status, page, size));
+        return retired();
     }
     @GetMapping("/api/admin/memory-reviews/{id}")
-    public ResponseEntity<?> detail(@PathVariable String id) { return ok(reviews.detail(CurrentUser.id(), id)); }
+    public ResponseEntity<?> detail(@PathVariable String id) { return retired(); }
     @PostMapping("/api/admin/memory-reviews/{id}/decision")
     public ResponseEntity<?> decide(@PathVariable String id, @Valid @RequestBody Decision data) {
-        return ok(reviews.decide(CurrentUser.id(), id, data.version(), data.approve(), data.checked(), data.reason()));
+        return retired();
     }
     @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
         org.springframework.http.converter.HttpMessageNotReadableException.class})
