@@ -1,0 +1,254 @@
+{
+  "result": "FAIL",
+  "legacy_ref": "180b1f5964738259d75c57b077a21e24a61dfb60",
+  "new_source_ref": "55bc7eab0981fb3b37610429b1593a37d8dc83a8",
+  "harness_sha256": "7575c55944a744344e70bf098ee8bf42975d8287554807dfd0513f0a0f10c89b",
+  "legacy_jar_sha256": "6885c1158d1e6a89e6cb226268578b047dc7f9d0ca3addf1d9e6f4916648b1c2",
+  "new_jar_sha256": "6df30f6d97cd7168e24ce4aadda3df7bc036b7b5510c6fc72f3f1f4b4b7c9e2d",
+  "checks": {
+    "java21_and_maven_available": true,
+    "legacy_built_from_fixed_commit": true,
+    "target_built_from_fixed_commit": true,
+    "loopback_only": true,
+    "HTTP POST /api/auth/register": true,
+    "HTTP PUT /api/pet-home": true,
+    "legacy_has_no_review_tables": true,
+    "backup_integrity_pre-upgrade-backup": true,
+    "upgrade_adds_only_two_tables": true,
+    "all_legacy_rows_unchanged_by_upgrade": true,
+    "HTTP GET /api/pet-home/reviews": true,
+    "default_off_and_public_off": true,
+    "HTTP GET /api/pet-home": true,
+    "disabled_submission_refused": true,
+    "legacy_flag_cannot_enable_submission": true,
+    "legacy_admin_review_is_retired": true,
+    "legacy_admin_detail_is_retired": true,
+    "legacy_admin_decision_is_retired": true,
+    "public_sharing_stays_closed": true,
+    "keyword_title_blocked": false,
+    "keyword_title_does_not_change_original": false,
+    "keyword_text_blocked": false,
+    "keyword_text_does_not_change_original": false,
+    "public_write_rejected": true,
+    "accounts_orders_wallet_unchanged_during_review": true,
+    "backup_integrity_post-upgrade-backup": true,
+    "post_upgrade_private_write_survives_old_code": true,
+    "other_owner_still_isolated": true,
+    "rollback_public_stays_closed": true,
+    "code_rollback_does_not_replace_or_drop_data": true,
+    "backup_integrity_restore-probe": true,
+    "separate_restore_probe_equals_old_backup": true,
+    "restore_probe_did_not_touch_live_test_data": true
+  },
+  "table_counts": {
+    "ai_credit_wallets": 1,
+    "ai_provider_daily_budgets": 0,
+    "ai_usages": 0,
+    "commerce_orders": 1,
+    "conversation_turns": 0,
+    "game_saves": 0,
+    "memories": 0,
+    "memory_review_audit": 0,
+    "memory_reviews": 0,
+    "pet_claims": 0,
+    "pet_devices": 0,
+    "pet_homes": 2,
+    "site_metric_state": 0,
+    "site_metrics": 0,
+    "skin_entitlements": 0,
+    "users": 3
+  },
+  "baseline_fingerprints": {
+    "ai_credit_wallets": {
+      "rows": 1,
+      "sha256": "765d4cdaab17884b26afa989fffa90f070c535d2d4ea166f6563dd2f2f720b8e"
+    },
+    "ai_provider_daily_budgets": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ai_usages": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "commerce_orders": {
+      "rows": 1,
+      "sha256": "c91a9ac1915edba76f3d54ab6302c8a2a9ea01e885cb46d06f8d4859cfad3173"
+    },
+    "conversation_turns": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "game_saves": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memories": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_claims": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_devices": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_homes": {
+      "rows": 2,
+      "sha256": "b19c07bc262134c409ea71a2436bd780906d30ab4193155062b4d6ae01d9f433"
+    },
+    "site_metric_state": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "site_metrics": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skin_entitlements": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "users": {
+      "rows": 3,
+      "sha256": "111cbbcacb0c769d2e44912c15114755528df29660b223cd082c37d7d53e9588"
+    }
+  },
+  "pre_rollback_fingerprints": {
+    "ai_credit_wallets": {
+      "rows": 1,
+      "sha256": "765d4cdaab17884b26afa989fffa90f070c535d2d4ea166f6563dd2f2f720b8e"
+    },
+    "ai_provider_daily_budgets": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ai_usages": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "commerce_orders": {
+      "rows": 1,
+      "sha256": "c91a9ac1915edba76f3d54ab6302c8a2a9ea01e885cb46d06f8d4859cfad3173"
+    },
+    "conversation_turns": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "game_saves": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memories": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memory_review_audit": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memory_reviews": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_claims": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_devices": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_homes": {
+      "rows": 2,
+      "sha256": "a8a4c9a43d3c88b5e7175c52d881d9acbafbb879b07d627962d1274e500dc208"
+    },
+    "site_metric_state": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "site_metrics": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skin_entitlements": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "users": {
+      "rows": 3,
+      "sha256": "111cbbcacb0c769d2e44912c15114755528df29660b223cd082c37d7d53e9588"
+    }
+  },
+  "post_rollback_fingerprints": {
+    "ai_credit_wallets": {
+      "rows": 1,
+      "sha256": "765d4cdaab17884b26afa989fffa90f070c535d2d4ea166f6563dd2f2f720b8e"
+    },
+    "ai_provider_daily_budgets": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ai_usages": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "commerce_orders": {
+      "rows": 1,
+      "sha256": "c91a9ac1915edba76f3d54ab6302c8a2a9ea01e885cb46d06f8d4859cfad3173"
+    },
+    "conversation_turns": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "game_saves": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memories": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memory_review_audit": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "memory_reviews": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_claims": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_devices": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pet_homes": {
+      "rows": 2,
+      "sha256": "a8a4c9a43d3c88b5e7175c52d881d9acbafbb879b07d627962d1274e500dc208"
+    },
+    "site_metric_state": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "site_metrics": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skin_entitlements": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "users": {
+      "rows": 3,
+      "sha256": "111cbbcacb0c769d2e44912c15114755528df29660b223cd082c37d7d53e9588"
+    }
+  },
+  "production_connected": false,
+  "synthetic_only": true,
+  "processes_stopped": true
+}
