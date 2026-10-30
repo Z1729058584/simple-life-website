@@ -16,6 +16,7 @@ from datetime import datetime, timezone, timedelta
 
 REPO = Path(__file__).resolve().parents[2]
 LEGACY = "180b1f5964738259d75c57b077a21e24a61dfb60"
+TARGET = subprocess.check_output(["git", "rev-parse", "HEAD^{commit}"], cwd=REPO).decode().strip()
 JOB = REPO / ".playwright-mcp" / ("review-drill-" + datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:8])
 JOB.mkdir(parents=True, exist_ok=False)
 DB = JOB / "synthetic.db"
@@ -127,15 +128,20 @@ def home_doc(text, include_new=False):
 
 
 def main():
-    verify("java21_and_jars_available", JAVA.is_file() and NEW_JAR.is_file() and MAVEN.is_file())
-    archive = JOB / "legacy-source.tar"
-    subprocess.run(["git", "archive", "--format=tar", "--output=" + str(archive), LEGACY,
-        "backend/pom.xml", "backend/src"], cwd=REPO, check=True, capture_output=True)
-    with tarfile.open(archive) as source:
-        source.extractall(JOB / "legacy", filter="data")
-    with (JOB / "legacy-build.log").open("wb") as log:
-        subprocess.run([str(MAVEN), "-o", "-q", "-DskipTests", "package"], cwd=JOB / "legacy/backend", env=ENV,
-            stdout=log, stderr=subprocess.STDOUT, check=True)
+    global NEW_JAR
+    verify("java21_and_maven_available", JAVA.is_file() and MAVEN.is_file())
+    # Build both immutable commits; never label a pre-existing workspace JAR as TARGET.
+    for label, revision in (("legacy", LEGACY), ("target", TARGET)):
+        archive = JOB / (label + "-source.tar")
+        subprocess.run(["git", "archive", "--format=tar", "--output=" + str(archive), revision,
+            "backend/pom.xml", "backend/src"], cwd=REPO, check=True, capture_output=True)
+        with tarfile.open(archive) as source:
+            source.extractall(JOB / label, filter="data")
+        with (JOB / (label + "-build.log")).open("wb") as log:
+            subprocess.run([str(MAVEN), "-o", "-q", "-DskipTests", "package"], cwd=JOB / label / "backend", env=ENV,
+                stdout=log, stderr=subprocess.STDOUT, check=True)
+        verify(label + "_built_from_fixed_commit", (JOB / label / "backend/target/memory-assistant-backend-0.0.1-SNAPSHOT.jar").is_file())
+    NEW_JAR = JOB / "target/backend/target/memory-assistant-backend-0.0.1-SNAPSHOT.jar"
     old_jar = JOB / "legacy/backend/target/memory-assistant-backend-0.0.1-SNAPSHOT.jar"
     old = Server(old_jar, "legacy-create")
     try:
@@ -171,9 +177,26 @@ def main():
         verify("legacy_flag_cannot_enable_submission", new.call("POST", "/api/pet-home/entries/one/review", owner["token"],
             {"homeVersion": view["version"], "consent": True})[0] == 410)
         verify("legacy_admin_review_is_retired", new.call("GET", "/api/admin/memory-reviews", admin["token"])[0] == 410)
+        verify("legacy_admin_detail_is_retired", new.call("GET", "/api/admin/memory-reviews/synthetic-id", admin["token"])[0] == 410)
+        verify("legacy_admin_decision_is_retired", new.call("POST", "/api/admin/memory-reviews/synthetic-id/decision", admin["token"],
+            {"version": 0, "approve": True, "checked": []})[0] == 410)
         verify("public_sharing_stays_closed",
             new.call("GET", "/api/public/pet-homes/" + view["publicId"])[0] == 403)
         view = new.ok("GET", "/api/pet-home", owner["token"])
+        for field in ("title", "text"):
+            blocked = home_doc("synthetic private baseline")
+            blocked["entries"][0][field] = "合成词条用例：出售枪支"
+            code, _ = new.call("PUT", "/api/pet-home", owner["token"], {"version": view["version"], "home": blocked})
+            # Record a failed product check without skipping the independent compatibility drill.
+            CHECKS["keyword_" + field + "_blocked"] = code == 400
+            observed = new.ok("GET", "/api/pet-home", owner["token"])
+            CHECKS["keyword_" + field + "_does_not_change_original"] = observed == view
+            if observed != view:
+                new.ok("PUT", "/api/pet-home", owner["token"], {"version": observed["version"], "home": home_doc("synthetic private baseline")})
+                view = new.ok("GET", "/api/pet-home", owner["token"])
+        public = home_doc("synthetic private baseline"); public["published"] = True
+        verify("public_write_rejected", new.call("PUT", "/api/pet-home", owner["token"],
+            {"version": view["version"], "home": public})[0] == 400)
         new.ok("PUT", "/api/pet-home", owner["token"], {"version": view["version"], "home": home_doc("synthetic private baseline", True)})
     finally:
         new.stop()
@@ -193,13 +216,19 @@ def main():
     backup(JOB / "pre-upgrade-backup.db", JOB / "restore-probe.db")
     verify("separate_restore_probe_equals_old_backup", fingerprints(JOB / "restore-probe.db") == baseline)
     verify("restore_probe_did_not_touch_live_test_data", fingerprints(DB) == pre_rollback)
-    report = {"legacy_ref": LEGACY, "new_source_ref": subprocess.check_output(["git","rev-parse","HEAD"], cwd=REPO).decode().strip(),
+    result = "PASS" if all(CHECKS.values()) else "FAIL"
+    report = {"result": result, "legacy_ref": LEGACY, "new_source_ref": TARGET,
+        "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "legacy_jar_sha256": hashlib.sha256(old_jar.read_bytes()).hexdigest(),
         "new_jar_sha256": hashlib.sha256(NEW_JAR.read_bytes()).hexdigest(), "checks": CHECKS,
-        "table_counts": {k: v["rows"] for k, v in pre_rollback.items()}, "production_connected": False,
+        "table_counts": {k: v["rows"] for k, v in pre_rollback.items()},
+        "baseline_fingerprints": baseline, "pre_rollback_fingerprints": pre_rollback,
+        "post_rollback_fingerprints": fingerprints(DB), "production_connected": False,
         "synthetic_only": True, "processes_stopped": True}
     (JOB / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(json.dumps({"result":"PASS", "checks":len(CHECKS), "report":str(JOB / "report.json"), "production_connected":False}))
+    print(json.dumps({"result":result, "checks":len(CHECKS), "failed":[k for k,v in CHECKS.items() if not v], "report":str(JOB / "report.json"), "production_connected":False}))
+    if result != "PASS":
+        raise SystemExit(1)
 
 
 def preview(smoke=False, moderation=True):
@@ -241,7 +270,12 @@ if __name__ == "__main__":
     mode.add_argument("--preview", action="store_true", help="Serve a fresh synthetic local preview until Ctrl+C")
     mode.add_argument("--smoke-preview", action="store_true", help="Check local HTTP static pages then stop")
     parser.add_argument("--review-off", action="store_true", help="Keep review disabled in the synthetic preview")
+    parser.add_argument("--target-ref", help="Exact 40-hex local commit to build; default is HEAD resolved once at startup")
     options = parser.parse_args()
+    if options.target_ref:
+        if len(options.target_ref) != 40 or any(c not in "0123456789abcdef" for c in options.target_ref):
+            parser.error("--target-ref must be a complete lowercase commit SHA")
+        TARGET = subprocess.check_output(["git", "rev-parse", options.target_ref + "^{commit}"], cwd=REPO).decode().strip()
     if options.preview or options.smoke_preview:
         preview(options.smoke_preview, not options.review_off)
     else:

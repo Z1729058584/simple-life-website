@@ -6,6 +6,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MemoryKeywordScreeningTest {
+    @Test void customTermsSplitOnNewlinesNotLatinLetters() {
+        var custom = new MemoryKeywordScreening("winter\r\nrunner\nnormal");
+        assertTrue(custom.matches("winter"));
+        assertTrue(custom.matches("runner"));
+        assertTrue(custom.matches("normal"));
+        assertFalse(custom.matches("win"));
+        assertFalse(custom.matches("te"));
+    }
     final MemoryKeywordScreening screening = new MemoryKeywordScreening("合成限制词,TESTWORD");
     PetHomeDocument home(String title, String text) {
         return new PetHomeDocument("pet", "", "", false,

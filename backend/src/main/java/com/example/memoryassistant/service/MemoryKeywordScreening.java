@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 public class MemoryKeywordScreening {
     private final List<String> terms;
     public MemoryKeywordScreening(@Value("${app.memory-screening.blocked-terms:}") String configured) {
-        terms = Arrays.stream(configured.split("[,，\\r\\n]"))
+        terms = Arrays.stream(configured.split("[,，\r\n]"))
             .map(MemoryKeywordScreening::normalize).filter(s -> !s.isEmpty()).distinct().toList();
         if (terms.isEmpty()) throw new IllegalArgumentException("回忆自动检查词库不能为空");
     }
