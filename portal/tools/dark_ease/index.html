@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../storage-safety.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f0a07" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="description" content="黑暗恐惧自助练习：呼吸引导 + 屏幕渐暗 + 焦虑打分记录，单文件离线可用。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120d0a'/%3E%3Ccircle cx='32' cy='26' r='10' fill='%23ffb454'/%3E%3Crect x='18' y='38' width='28' height='12' rx='4' fill='%23c07a33'/%3E%3C/svg%3E" />
+<title>夜灯渐隐 · 黑暗适应练习</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#0f0a07;color:#f6e7d4;overflow:hidden;overscroll-behavior:none;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+  /* ---------- 通用屏 ---------- */
+  .screen{
+    position:fixed;inset:0;display:none;flex-direction:column;gap:14px;
+    padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(255,170,80,.18), transparent 60%),
+      radial-gradient(90% 60% at 50% 110%, rgba(255,120,50,.12), transparent 60%),
+      #0f0a07;
+  }
+  .screen.active{display:flex}
+
+  .head{display:flex;flex-direction:column;gap:6px}
+  .eyebrow{margin:0;font-size:12px;letter-spacing:.18em;color:#c79a6a}
+  h1{margin:0;font-size:34px;line-height:1.15;letter-spacing:.02em}
+  h2{margin:0;font-size:24px;line-height:1.2}
+  .lede{margin:6px 0 0;font-size:14px;line-height:1.6;color:#b9a08a}
+
+  .card{
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,180,84,.16);
+    border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:16px;
+  }
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field-label{font-size:13px;color:#b9a08a}
+  .field-label b{color:#ffb454;font-size:15px}
+  .big-num{display:flex;align-items:baseline;gap:6px}
+  .big-num b{font-size:36px;line-height:1;color:#ffb454;font-variant-numeric:tabular-nums}
+  .big-num em{font-style:normal;font-size:14px;color:#8e7a68}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,#ffb454,#5a3a1d)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;
+    background:#fff3e0;border:3px solid #ffb454;box-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:linear-gradient(90deg,#ffb454,#5a3a1d)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff3e0;border:3px solid #ffb454}
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:#8e7a68}
+  .scale i{font-style:normal}
+
+  .chips{display:flex;gap:8px}
+  .chip{
+    flex:1;min-height:44px;border-radius:14px;border:1px solid rgba(255,180,84,.2);
+    color:#b9a08a;font-size:15px;background:rgba(255,255,255,.02);
+  }
+  .chip.on{background:rgba(255,180,84,.16);border-color:#ffb454;color:#f6e7d4;font-weight:600}
+
+  .row-btn{
+    display:flex;align-items:center;justify-content:space-between;min-height:52px;
+    border-top:1px solid rgba(255,180,84,.12);padding:0 2px;font-size:15px;
+  }
+  .row-val{color:#ffb454;font-weight:600}
+
+  .primary{
+    width:100%;min-height:60px;border-radius:18px;font-size:18px;font-weight:800;letter-spacing:.04em;
+    color:#1d1206;background:linear-gradient(135deg,#ffd28a,#ffb454);
+    box-shadow:0 10px 30px rgba(255,150,60,.22);
+  }
+  .primary:active{transform:translateY(1px)}
+  .primary:disabled{opacity:.5}
+
+  .sub-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:2px}
+  .link{
+    min-height:44px;padding:0 6px;font-size:13px;color:#a9927c;text-decoration:underline;
+    text-underline-offset:4px;display:inline-flex;align-items:center;
+  }
+  .link.danger{color:#d98a6a}
+  .hint{margin:0;font-size:12px;line-height:1.6;color:#8e7a68;text-align:center}
+
+  details.how{border-radius:20px;border:1px solid rgba(255,180,84,.16);background:rgba(255,255,255,.03);padding:0 16px}
+  details.how summary{
+    list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;
+    font-size:14px;color:#d9c3ad;cursor:pointer;
+  }
+  details.how summary::-webkit-details-marker{display:none}
+  details.how summary::after{content:'＋';color:#ffb454}
+  details.how[open] summary::after{content:'－'}
+  details.how .how-body{padding:0 0 16px;font-size:13px;line-height:1.75;color:#b9a08a}
+  details.how .how-body p{margin:0 0 8px}
+  details.how .how-body ol{margin:0;padding-left:18px}
+  details.how .how-body li{margin-bottom:6px}
+
+  /* ---------- 训练屏 ---------- */
+  #screen-train{
+    padding:0;overflow:hidden;gap:0;
+    background:radial-gradient(140% 100% at 50% 35%,#f2b970 0%,#c07a33 28%,#5c3517 62%,#170e07 100%);
+  }
+  .veil{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3}
+  .hud{position:absolute;top:0;left:0;right:0;z-index:7;padding:calc(14px + env(safe-area-inset-top)) 18px 0;pointer-events:none}
+  .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:#ffd9a3}
+  .hud-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px;color:rgba(255,240,225,.85)}
+  #clock{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+  .hud-tag{font-size:11px;letter-spacing:.14em;color:rgba(255,240,225,.6)}
+
+  .breath{position:absolute;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none}
+  .ring{
+    grid-area:1/1;width:200px;height:200px;border-radius:50%;
+    border:2px solid rgba(255,210,150,.75);
+    box-shadow:0 0 44px rgba(255,170,80,.35),inset 0 0 44px rgba(255,170,80,.18);
+    transform:scale(1);will-change:transform;
+  }
+  .breath-label{grid-area:1/1;font-size:15px;letter-spacing:.3em;color:#ffe6c8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+
+  .mid{
+    position:absolute;left:14px;right:14px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:8;
+    background:rgba(26,17,10,.94);border:1px solid rgba(255,180,84,.3);border-radius:18px;padding:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.5);
+  }
+  .mid p{margin:0 0 10px;font-size:13px;color:#d9c3ad}
+  .mid-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .mid-chip{
+    min-height:42px;border-radius:10px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,180,84,.22);color:#f6e7d4;font-size:15px;
+  }
+  .mid-chip:active{background:rgba(255,180,84,.3)}
+
+  .sound-mini{
+    position:absolute;top:calc(46px + env(safe-area-inset-top));right:14px;z-index:9;
+    width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.24);
+    border:1px solid rgba(255,220,180,.28);color:#ffe6c8;font-size:16px;
+  }
+  .sound-mini[aria-pressed=true]{background:rgba(255,180,84,.28);border-color:#ffb454}
+
+  .exit{
+    position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;
+    min-height:58px;border-radius:18px;font-size:17px;font-weight:800;
+    color:#1d1206;background:#ffb454;box-shadow:0 10px 30px rgba(0,0,0,.55);
+  }
+  .exit:active{transform:translateY(1px)}
+
+  /* ---------- 结束屏 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stat b{display:block;font-size:24px;color:#ffb454;font-variant-numeric:tabular-nums}
+  .stat i{display:block;margin-top:4px;font-style:normal;font-size:11px;color:#8e7a68}
+  .note{margin:0;font-size:12.5px;line-height:1.7;color:#b9a08a}
+
+  /* ---------- 记录屏 ---------- */
+  .chart{display:flex;align-items:flex-end;gap:4px;height:118px}
+  .bar-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+  .bar-track{width:100%;flex:1;display:flex;align-items:flex-end;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}
+  .bar-track i{display:block;width:100%;background:linear-gradient(180deg,#ffc477,#e07a2c);border-radius:6px;min-height:2px}
+  .bar-col span{font-size:10px;color:#8e7a68}
+  .bar-col.today span{color:#ffb454;font-weight:700}
+  .list{display:flex;flex-direction:column;gap:0;padding:2px 16px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,180,84,.12)}
+  .row:last-child{border-bottom:0}
+  .row b{display:block;font-size:14px;font-weight:600}
+  .row span{font-size:12px;color:#a9927c}
+  .score{font-size:16px;font-weight:700;color:#ffb454;white-space:nowrap}
+  .badge{font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(255,180,84,.15);color:#ffcf9a;margin-left:6px;vertical-align:1px}
+  .empty{padding:18px 0;text-align:center;font-size:13px;color:#8e7a68}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:rgba(40,26,12,.96);border:1px solid rgba(255,180,84,.3);color:#f6e7d4;
+    font-size:13px;padding:10px 16px;border-radius:12px;z-index:50;white-space:nowrap;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+
+  @media (max-height:700px){
+    h1{font-size:28px}
+    .ring{width:160px;height:160px}
+    .screen{gap:10px}
+    .card{gap:12px;padding:14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .primary:active,.exit:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<aside style="padding:12px;font-size:12px"><a href="../">生活小工具</a> · 记录仅在当前浏览器，换网站账号不会隔离。可在记录页导出或清空。日常练习不提供诊断或疗效保证。</aside>
+
+<!-- 开始 -->
+<section class="screen active" id="screen-start">
+  <header class="head">
+    <p class="eyebrow">黑暗适应 · 自助练习</p>
+    <h1>夜灯渐隐</h1>
+    <p class="lede">屏幕慢慢变暗，呼吸带你待住。<br />任何时刻，一键回到亮处。</p>
+  </header>
+
+  <div class="card">
+    <label class="field">
+      <span class="field-label">开始前，你有多紧张？</span>
+      <span class="big-num"><b id="preVal">3</b><em>/ 10</em></span>
+      <input id="preRange" type="range" min="0" max="10" step="1" value="3" aria-label="开始前紧张程度" />
+      <span class="scale"><i>放松 0</i><i>很慌 10</i></span>
+    </label>
+
+    <div class="field">
+      <span class="field-label">这次练多久</span>
+      <div class="chips" id="durChips" role="group" aria-label="练习时长"></div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">结束时屏幕暗到 <b id="darkVal">70%</b></span>
+      <input id="darkRange" type="range" min="30" max="85" step="5" value="70" aria-label="目标暗度" />
+      <span class="scale"><i>微暗 30%</i><i>很暗 85%</i></span>
+    </label>
+
+    <button class="row-btn" id="soundToggle" aria-pressed="false">
+      <span>白噪音（可选）</span><span class="row-val" id="soundVal">关</span>
+    </button>
+  </div>
+
+  <button class="primary" id="startBtn">开始练习</button>
+
+  <details class="how" id="howBox">
+    <summary>怎么用 · 一次 5 分钟</summary>
+    <div class="how-body">
+      <p>目标不是“完全不怕”，而是“能在暗处待住，并且自己决定开不开灯”。</p>
+      <ol>
+        <li>开始前打个分：0 是放松，10 是很慌。</li>
+        <li>点开始，跟着圆环呼吸：涨起来吸气 4 秒，缩回去呼气 6 秒。</li>
+        <li>屏幕会慢慢变暗。中途每 60 秒会问你一次分数，点一下就好。</li>
+        <li>任何时刻觉得扛不住，按底部「回到亮处」，立刻结束。</li>
+        <li>结束后再打个分。结束 ≤3 分，或比开始降一半，下次就可以再暗一点、久一点。</li>
+      </ol>
+      <p>第一次建议有人在同一个房间，时长从 3 分钟开始。</p>
+      <p>这是自助练习，不是诊断或治疗。如果出现惊恐发作、持续失眠、情绪低落，请看精神科或心理科。</p>
+    </div>
+  </details>
+
+  <div class="sub-links">
+    <button class="link" id="historyBtn">训练记录</button>
+  </div>
+  <p class="hint" id="lastHint"></p>
+</section>
+
+<!-- 训练 -->
+<section class="screen" id="screen-train">
+  <div class="veil" id="veil"></div>
+  <div class="hud">
+    <div class="bar"><i id="progress"></i></div>
+    <div class="hud-row"><span id="clock">5:00</span><span class="hud-tag">跟着呼吸</span></div>
+  </div>
+  <div class="breath">
+    <div class="ring" id="ring"></div>
+    <div class="breath-label" id="breathLabel">准备</div>
+  </div>
+  <button class="sound-mini" id="soundMini" aria-pressed="false" aria-label="白噪音开关">♪</button>
+  <div class="mid" id="mid" hidden>
+    <p>现在焦虑几分？</p>
+    <div class="mid-chips" id="midChips"></div>
+  </div>
+  <button class="exit" id="exitBtn">回到亮处</button>
+</section>
+
+<!-- 结束 -->
+<section class="screen" id="screen-end">
+  <header class="head">
+    <p class="eyebrow">本次结束</p>
+    <h2 id="endTitle">这次待住了</h2>
+  </header>
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><b id="stDur">5:00</b><i>时长</i></div>
+      <div class="stat"><b id="stDark">70%</b><i>最深暗度</i></div>
+      <div class="stat"><b id="stDelta">0</b><i>焦虑变化</i></div>
+    </div>
+    <label class="field">
+      <span class="field-label">现在，你有多紧张？</span>
+      <span class="big-num"><b id="postVal">3</b><em>/ 10</em></span>
+      <input id="postRange" type="range" min="0" max="10" step="1" value="3" aria-label="结束后的紧张程度" />
+      <span class="scale"><i>放松 0</i><i>很慌 10</i></span>
+    </label>
+    <p class="note" id="endNote"></p>
+  </div>
+  <button class="primary" id="saveBtn">保存记录</button>
+  <div class="sub-links">
+    <button class="link" id="againBtn">再练一次</button>
+    <button class="link" id="discardBtn">不保存，返回</button>
+  </div>
+</section>
+
+<!-- 记录 -->
+<section class="screen" id="screen-history">
+  <header class="head">
+    <p class="eyebrow">本机记录 · 不上传</p>
+    <h2>最近 14 天</h2>
+  </header>
+  <div class="card">
+    <div class="chart" id="chart"></div>
+    <p class="hint" id="chartHint"></p>
+  </div>
+  <div class="card list" id="list"></div>
+  <div class="sub-links">
+    <button class="link" id="exportBtn">导出 JSON</button>
+    <button class="link danger" id="clearBtn">清空记录</button>
+    <button class="link" id="backBtn">返回</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var LS_SESSIONS = 'simplelife.tools.dark.v1.sessions';
+  var LS_SETTINGS = 'simplelife.tools.dark.v1.settings';
+  var DURATIONS = [
+    { v: 180, label: '3 分钟' },
+    { v: 300, label: '5 分钟' },
+    { v: 480, label: '8 分钟' }
+  ];
+  var reducedMotion = false;
+  try {
+    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {}
+
+  var state = {
+    screen: 'start',
+    planned: 300,
+    veilPct: 70,
+    pre: 3,
+    post: 3,
+    sound: false,
+    session: null,
+    last: null,
+    midTimer: 0,
+    toastTimer: 0
+  };
+
+  /* ---------- 小工具 ---------- */
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function smooth(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  function fmt(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+  }
+
+  /* ---------- 存储 ---------- */
+  function readSessions() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_SESSIONS) || '[]');
+      return lifeToolSafety.dark(a);
+    } catch (e) { return []; }
+  }
+  function writeSessions(arr) {
+    try { localStorage.setItem(LS_SESSIONS, JSON.stringify(arr.slice(-300))); }
+    catch (e) { toast('本机存储不可用，记录未保存'); }
+  }
+  function loadSettings() {
+    try {
+      var s = JSON.parse(localStorage.getItem(LS_SETTINGS) || '{}');
+      if (DURATIONS.some(function (d) { return d.v === s.planned; })) state.planned = s.planned;
+      if (Number.isFinite(s.veilPct)) state.veilPct = clamp(Math.round(s.veilPct / 5) * 5, 30, 85);
+      state.sound = s.sound === true;
+    } catch (e) {}
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_SETTINGS, JSON.stringify({ planned: state.planned, veilPct: state.veilPct, sound: state.sound }));
+    } catch (e) {}
+  }
+
+  /* ---------- 屏幕切换 ---------- */
+  function showScreen(name) {
+    state.screen = name;
+    ['start', 'train', 'end', 'history'].forEach(function (n) {
+      var el = $('#screen-' + n);
+      if (el) {
+        el.classList.toggle('active', n === name);
+        if (n === name) el.scrollTop = 0;
+      }
+    });
+    if (name !== 'train') {
+      $('#veil').style.opacity = '0';
+    }
+  }
+
+  /* ---------- 开始屏 ---------- */
+  function renderChips() {
+    var box = $('#durChips');
+    box.innerHTML = '';
+    DURATIONS.forEach(function (d) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (d.v === state.planned ? ' on' : '');
+      b.textContent = d.label;
+      b.setAttribute('aria-pressed', d.v === state.planned ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        state.planned = d.v;
+        renderChips();
+        saveSettings();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function syncSoundUI() {
+    var label = state.sound ? '开' : '关';
+    $('#soundVal').textContent = label;
+    $('#soundToggle').setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    $('#soundMini').setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+  }
+
+  function updateLastHint() {
+    var arr = readSessions();
+    var el = $('#lastHint');
+    if (!arr.length) {
+      el.textContent = '还没有记录，第一次从 3 分钟、30% 暗度开始就好。';
+      return;
+    }
+    var r = arr[arr.length - 1];
+    el.textContent = '上次：' + fmt(r.sec) + ' · 焦虑 ' + r.pre + ' → ' + r.post + ' · 暗度 ' + r.veil + '%';
+  }
+
+  /* ---------- 训练 ---------- */
+  function startSession() {
+    state.pre = Number($('#preRange').value) || 0;
+    var s = {
+      planned: state.planned,
+      veil: state.veilPct / 100,
+      startAt: performance.now(),
+      mid: [],
+      thresholds: [],
+      shown: 0,
+      ended: false,
+      raf: 0
+    };
+    for (var t = 60; t < state.planned - 20; t += 60) s.thresholds.push(t);
+    state.session = s;
+
+    var veil = $('#veil');
+    veil.style.transition = 'none';
+    veil.style.opacity = '0';
+    $('#progress').style.transform = 'scaleX(0)';
+    $('#clock').textContent = fmt(state.planned);
+    $('#breathLabel').textContent = '准备';
+    $('#ring').style.transform = 'scale(1)';
+    $('#ring').style.opacity = '1';
+    hideMid();
+    showScreen('train');
+    acquireWakeLock();
+    if (state.sound) startAudio();
+    s.raf = requestAnimationFrame(tick);
+  }
+
+  function applyBreath(elapsed) {
+    var CYCLE = 10, INHALE = 4;
+    var ph = elapsed % CYCLE;
+    var k, label;
+    if (ph < INHALE) { k = ph / INHALE; label = '吸 气'; }
+    else { k = (CYCLE - ph) / (CYCLE - INHALE); label = '呼 气'; }
+    if (!reducedMotion) {
+      var scale = 1 + 0.16 * smooth(k);
+      $('#ring').style.transform = 'scale(' + scale.toFixed(3) + ')';
+    }
+    $('#breathLabel').textContent = label;
+  }
+
+  function tick(now) {
+    var s = state.session;
+    if (!s || s.ended) return;
+    var elapsed = Math.max(0, (now - s.startAt) / 1000);
+    if (elapsed >= s.planned) { finish(false); return; }
+
+    var p = elapsed / s.planned;
+    var veilOpacity = s.veil * smooth(p);
+    $('#veil').style.opacity = veilOpacity.toFixed(3);
+    $('#ring').style.opacity = String(1 - 0.45 * p);
+    $('#progress').style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    $('#clock').textContent = fmt(Math.ceil(s.planned - elapsed));
+
+    applyBreath(elapsed);
+
+    if (s.shown < s.thresholds.length && elapsed >= s.thresholds[s.shown]) {
+      s.shown += 1;
+      showMid(elapsed);
+    }
+    s.raf = requestAnimationFrame(tick);
+  }
+
+  function showMid(elapsed) {
+    var panel = $('#mid');
+    panel.dataset.t = String(Math.round(elapsed));
+    panel.hidden = false;
+    clearTimeout(state.midTimer);
+    state.midTimer = setTimeout(hideMid, 15000);
+  }
+  function hideMid() {
+    clearTimeout(state.midTimer);
+    $('#mid').hidden = true;
+  }
+
+  function finish(exited) {
+    var s = state.session;
+    if (!s || s.ended) return;
+    s.ended = true;
+    cancelAnimationFrame(s.raf);
+
+    var elapsed = Math.min(s.planned, (performance.now() - s.startAt) / 1000);
+    releaseWakeLock();
+    stopAudio();
+
+    var veil = $('#veil');
+    veil.style.transition = 'none';
+    veil.style.opacity = '0';
+
+    state.last = {
+      sec: Math.round(elapsed),
+      planned: s.planned,
+      veil: Math.round(s.veil * 100),
+      mid: s.mid,
+      exited: !!exited
+    };
+    state.post = state.pre;
+    showScreen('end');
+    renderEnd();
+  }
+
+  /* ---------- 结束屏 ---------- */
+  function renderEnd() {
+    var l = state.last;
+    if (!l) return;
+    $('#endTitle').textContent = l.exited ? '提前结束也没关系' : '这次待住了';
+    $('#stDur').textContent = fmt(l.sec);
+    $('#stDark').textContent = l.veil + '%';
+    $('#postRange').value = String(state.post);
+    updatePost();
+  }
+
+  function updatePost() {
+    state.post = Number($('#postRange').value) || 0;
+    $('#postVal').textContent = String(state.post);
+    var delta = state.post - state.pre;
+    var sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+    $('#stDelta').textContent = sign + Math.abs(delta);
+    $('#stDelta').style.color = delta < 0 ? '#8fd6a0' : delta > 0 ? '#e08a6a' : '#ffb454';
+
+    var note;
+    if (state.post <= 3) {
+      note = '记录下此刻的感受即可，下次是否继续由你决定。';
+    } else if (state.post <= state.pre / 2) {
+      note = '这是你本次填写的分数变化，不代表疗效评估。';
+    } else if (state.post >= state.pre && state.post >= 6) {
+      note = '如果感到不适，请停止，回到让你舒服的环境。';
+    } else {
+      note = '不需要达到某个分数，也不需要增加强度。';
+    }
+    if (state.last && state.last.exited) {
+      note = '已经结束并回亮，按自己的节奏休息即可。';
+    }
+    $('#endNote').textContent = note;
+  }
+
+  function saveRecord() {
+    var l = state.last;
+    if (!l) { showScreen('start'); return; }
+    var arr = readSessions();
+    arr.push({
+      t: Date.now(),
+      sec: l.sec,
+      planned: l.planned,
+      veil: l.veil,
+      pre: state.pre,
+      post: state.post,
+      mid: l.mid,
+      out: l.exited
+    });
+    writeSessions(arr);
+    state.session = null;
+    state.last = null;
+    toast('已记录');
+    updateLastHint();
+    showScreen('start');
+  }
+
+  /* ---------- 记录屏 ---------- */
+  function openHistory() {
+    renderHistory();
+    showScreen('history');
+  }
+
+  function renderHistory() {
+    var arr = readSessions();
+    var chart = $('#chart');
+    var list = $('#list');
+    chart.innerHTML = '';
+    list.innerHTML = '';
+
+    var days = [];
+    var today = new Date();
+    for (var i = 13; i >= 0; i--) {
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      days.push({ key: dayKey(d.getTime()), date: d, items: [] });
+    }
+    var index = {};
+    days.forEach(function (d) { index[d.key] = d; });
+    arr.forEach(function (r) {
+      var k = dayKey(r.t);
+      if (index[k]) index[k].items.push(r);
+    });
+
+    var maxMin = 1;
+    days.forEach(function (d) {
+      var min = d.items.reduce(function (a, r) { return a + r.sec / 60; }, 0);
+      if (min > maxMin) maxMin = min;
+    });
+
+    days.forEach(function (d, i) {
+      var min = d.items.reduce(function (a, r) { return a + r.sec / 60; }, 0);
+      var pct = min > 0 ? Math.max(6, Math.round((min / maxMin) * 100)) : 0;
+      var col = document.createElement('div');
+      col.className = 'bar-col' + (i === days.length - 1 ? ' today' : '');
+      var track = document.createElement('div');
+      track.className = 'bar-track';
+      if (pct > 0) {
+        var fill = document.createElement('i');
+        fill.style.height = pct + '%';
+        track.appendChild(fill);
+      }
+      var lab = document.createElement('span');
+      lab.textContent = String(d.date.getDate());
+      col.appendChild(track);
+      col.appendChild(lab);
+      chart.appendChild(col);
+    });
+
+    var n = arr.length;
+    var st = streak();
+    $('#chartHint').textContent = n
+      ? '共 ' + n + ' 次练习，连续 ' + st + ' 天。柱高 = 当天练习分钟数。'
+      : '还没有记录。完成一次练习并保存后，这里会出现柱子。';
+
+    if (!n) {
+      var empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = '暂无记录';
+      list.appendChild(empty);
+      return;
+    }
+
+    arr.slice(-12).reverse().forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'row';
+      var left = document.createElement('div');
+      var b = document.createElement('b');
+      var dt = new Date(r.t);
+      b.textContent = (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' +
+        String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+      if (r.out) {
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = '提前退出';
+        b.appendChild(badge);
+      }
+      var meta = document.createElement('span');
+      meta.textContent = fmt(r.sec) + ' · 暗度 ' + r.veil + '%';
+      left.appendChild(b);
+      left.appendChild(meta);
+      var score = document.createElement('div');
+      score.className = 'score';
+      score.textContent = r.pre + ' → ' + r.post;
+      row.appendChild(left);
+      row.appendChild(score);
+      list.appendChild(row);
+    });
+  }
+
+  function streak() {
+    var keys = {};
+    readSessions().forEach(function (r) { keys[dayKey(r.t)] = true; });
+    var n = 0;
+    var d = new Date();
+    for (var guard = 0; guard < 400; guard++) {
+      if (keys[dayKey(d.getTime())]) {
+        n += 1;
+        d.setDate(d.getDate() - 1);
+      } else break;
+    }
+    return n;
+  }
+
+  /* ---------- 白噪音 ---------- */
+  var au = { ctx: null, gain: null, src: null };
+  function stopAudio(){try{if(au.src)au.src.stop();}catch(e){}try{if(au.ctx)au.ctx.close().catch(function(){});}catch(e){}au={ctx:null,gain:null,src:null};}
+  function initAudio() {
+    if (au.ctx) return true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      var ctx = new AC();
+      var len = Math.floor(ctx.sampleRate * 2);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < len; i++) {
+        var w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        data[i] = last * 3.2;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 900;
+      var gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(lp).connect(gain).connect(ctx.destination);
+      src.start();
+      au = { ctx: ctx, gain: gain, src: src };
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function fadeAudio(v) {
+    if (!au.ctx) return;
+    try { au.gain.gain.setTargetAtTime(v, au.ctx.currentTime, 0.4); } catch (e) {}
+  }
+  function startAudio() {
+    if (!initAudio()) {
+      state.sound = false;
+      syncSoundUI();
+      toast('这个浏览器不支持白噪音');
+      return;
+    }
+    if (au.ctx.state === 'suspended') { au.ctx.resume().catch(function () {}); }
+    fadeAudio(0.09);
+  }
+  function toggleSound() {
+    state.sound = !state.sound;
+    syncSoundUI();
+    saveSettings();
+    if (state.sound) startAudio();
+    else stopAudio();
+  }
+
+  /* ---------- 屏幕常亮 ---------- */
+  var wakeLock = null;
+  function acquireWakeLock() {
+    var requestedSession=state.session;
+    if (!('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      if(document.hidden || state.session!==requestedSession || !state.session || state.session.ended) { lock.release().catch(function(){}); return; }
+      wakeLock = lock;
+    }).catch(function () {});
+  }
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { wakeLock.release(); } catch (e) {}
+      wakeLock = null;
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $('#preRange').addEventListener('input', function () {
+    state.pre = Number(this.value) || 0;
+    $('#preVal').textContent = String(state.pre);
+  });
+  $('#darkRange').addEventListener('input', function () {
+    state.veilPct = Number(this.value) || 70;
+    $('#darkVal').textContent = state.veilPct + '%';
+    saveSettings();
+  });
+  $('#soundToggle').addEventListener('click', toggleSound);
+  $('#soundMini').addEventListener('click', toggleSound);
+  $('#startBtn').addEventListener('click', startSession);
+  $('#exitBtn').addEventListener('click', function () { finish(true); });
+  $('#historyBtn').addEventListener('click', openHistory);
+  $('#backBtn').addEventListener('click', function () { updateLastHint(); showScreen('start'); });
+  $('#saveBtn').addEventListener('click', saveRecord);
+  $('#discardBtn').addEventListener('click', function () {
+    state.session = null;
+    state.last = null;
+    updateLastHint();
+    showScreen('start');
+  });
+  $('#againBtn').addEventListener('click', function () {
+    var next = state.post;
+    state.pre = next;
+    $('#preRange').value = String(next);
+    $('#preVal').textContent = String(next);
+    state.session = null;
+    state.last = null;
+    startSession();
+  });
+  $('#postRange').addEventListener('input', updatePost);
+
+  $('#exportBtn').addEventListener('click', function () {
+    var payload = { version: 1, exportedAt: new Date().toISOString(), sessions: readSessions() };
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dark-ease-' + dayKey(Date.now()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 600);
+      toast('已导出');
+    } catch (e) {
+      toast('导出失败，请用桌面浏览器');
+    }
+  });
+
+  $('#clearBtn').addEventListener('click', function () {
+    if (!readSessions().length) { toast('没有记录'); return; }
+    if (!window.confirm('清空本机所有练习记录？此操作不可撤销。')) return;
+    try { localStorage.removeItem(LS_SESSIONS); } catch (e) {}
+    renderHistory();
+    toast('已清空');
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if(document.hidden){if(state.screen==='train')finish(true);stopAudio();releaseWakeLock();}
+  });
+  window.addEventListener('pagehide',function(){if(state.screen==='train')finish(true);stopAudio();releaseWakeLock();});
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && state.screen === 'train') finish(true);
+  });
+
+  /* ---------- 初始化 ---------- */
+  loadSettings();
+  renderChips();
+  $('#preRange').value = String(state.pre);
+  $('#preVal').textContent = String(state.pre);
+  $('#darkRange').value = String(state.veilPct);
+  $('#darkVal').textContent = state.veilPct + '%';
+  $('#postRange').value = String(state.post);
+  syncSoundUI();
+  updateLastHint();
+
+  (function buildMidChips() {
+    var box = $('#midChips');
+    for (var i = 0; i <= 10; i++) {
+      (function (v) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mid-chip';
+        b.textContent = String(v);
+        b.addEventListener('click', function () {
+          var s = state.session;
+          if (s) s.mid.push({ t: Number($('#mid').dataset.t || 0), v: v });
+          hideMid();
+        });
+        box.appendChild(b);
+      })(i);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

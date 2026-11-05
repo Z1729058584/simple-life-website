@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../storage-safety.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a1014" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="缓一缓" />
+<meta name="description" content="独处时的冲动急救：三分钟倒计时、动作打断、延迟卡与记录，单文件离线可用。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1014'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%237ee0c8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%237ee0c8'/%3E%3C/svg%3E" />
+<title>缓一缓 · 独处急救</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  :root{
+    --bg:#0a1014;
+    --ink:#e9f2f1;
+    --muted:#8ea3a8;
+    --line:rgba(126,224,200,.16);
+    --panel:rgba(255,255,255,.045);
+    --accent:#7ee0c8;
+    --accent-2:#4fb9a2;
+    --warm:#ffb08a;
+    --danger:#ff8a65;
+    --ink-on-accent:#04211b;
+  }
+  body{
+    margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  [hidden]{display:none !important}
+
+  /* ---------- 通用屏 ---------- */
+  .screen{
+    position:fixed;inset:0;display:none;flex-direction:column;gap:14px;
+    padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(120% 70% at 50% -12%, rgba(126,224,200,.14), transparent 62%),
+      radial-gradient(90% 55% at 50% 112%, rgba(255,176,138,.08), transparent 62%),
+      var(--bg);
+  }
+  .screen.active{display:flex}
+
+  .head{display:flex;flex-direction:column;gap:8px}
+  .row-head{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:12px}
+  .eyebrow{margin:0;font-size:12px;letter-spacing:.18em;color:var(--accent-2)}
+  h1{margin:0;font-size:32px;line-height:1.15;letter-spacing:.02em}
+  .lede{margin:6px 0 0;font-size:14px;line-height:1.65;color:var(--muted)}
+  .hint{margin:0;font-size:12px;line-height:1.65;color:#6f8388;text-align:center}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    padding:16px;display:flex;flex-direction:column;gap:18px;
+  }
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field-label{font-size:13px;color:var(--muted)}
+  .field-label b{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--accent),#2b4a45)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;
+    background:#eafff9;border:3px solid var(--accent);box-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--accent),#2b4a45)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#eafff9;border:3px solid var(--accent)}
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:#6f8388}
+  .scale i{font-style:normal}
+
+  .text-input{
+    width:100%;min-height:52px;border-radius:14px;padding:0 14px;font-size:16px;
+    background:rgba(0,0,0,.28);border:1px solid var(--line);color:var(--ink);
+    -webkit-appearance:none;appearance:none;
+  }
+  .text-input::placeholder{color:#5f7378}
+  .text-input:focus{outline:none;border-color:var(--accent-2)}
+
+  .chips{display:flex;gap:8px}
+  .chips.wrap{flex-wrap:wrap}
+  .chips.wrap .chip{flex:0 0 auto;padding:0 14px}
+  .chip{
+    flex:1;min-height:46px;border-radius:14px;border:1px solid var(--line);
+    color:var(--muted);font-size:15px;background:rgba(255,255,255,.02);
+  }
+  .chip.on,.chip.solid{background:rgba(126,224,200,.16);border-color:var(--accent);color:var(--ink);font-weight:600}
+
+  .primary{
+    width:100%;min-height:58px;border-radius:18px;font-size:18px;font-weight:800;letter-spacing:.04em;
+    color:var(--ink-on-accent);background:linear-gradient(135deg,#a9f2e2,#5ecdb4);
+    box-shadow:0 10px 30px rgba(94,205,180,.18);
+  }
+  .primary:active{transform:translateY(1px)}
+  .ghost{
+    width:100%;min-height:50px;border-radius:16px;font-size:15px;
+    border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.02);
+  }
+  .ghost:active{background:rgba(255,255,255,.06)}
+  .link{
+    min-height:44px;padding:0 8px;font-size:13px;color:#9db3b7;text-decoration:underline;
+    text-underline-offset:4px;display:inline-flex;align-items:center;justify-content:center;
+  }
+  .link.danger{color:#c9856b}
+  .sub-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+
+  /* ---------- 首页 ---------- */
+  .sos{
+    width:100%;min-height:132px;border-radius:24px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:6px;
+    color:#2a0f06;background:linear-gradient(150deg,#ffc7a6,#ff9c74 55%,#f07f52);
+    box-shadow:0 16px 40px rgba(240,127,82,.22);
+  }
+  .sos span{font-size:26px;font-weight:800;letter-spacing:.06em}
+  .sos em{font-style:normal;font-size:13px;color:rgba(42,15,6,.66)}
+  .sos:active{transform:translateY(1px)}
+
+  .quick{
+    margin:0;text-align:center;font-size:13px;color:var(--muted);
+    padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{
+    min-height:78px;border-radius:18px;border:1px solid var(--line);background:var(--panel);
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;
+    padding:14px 16px;font-size:16px;font-weight:600;text-align:left;
+  }
+  .tile em{font-style:normal;font-size:12px;font-weight:400;color:var(--muted)}
+  .tile.wide{width:100%}
+  .tile:active{background:rgba(126,224,200,.08)}
+  .warn{
+    border-radius:14px;border:1px solid rgba(255,138,101,.35);background:rgba(255,138,101,.1);
+    color:#ffc4ae;font-size:12.5px;line-height:1.6;padding:12px 14px;
+  }
+
+  /* ---------- 急救屏 ---------- */
+  #screen-sos{justify-content:space-between;gap:12px;overflow:hidden}
+  .hud{display:flex;flex-direction:column;gap:10px}
+  .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(1);background:var(--accent)}
+  .bar.thin{height:3px}
+  .hud-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:rgba(233,242,241,.8)}
+  #sosClock{font-variant-numeric:tabular-nums;letter-spacing:.1em;font-size:15px}
+  .hud-tag{font-size:11px;letter-spacing:.1em;color:#6f8388}
+
+  .stage{flex:1;display:grid;place-items:center;position:relative;min-height:180px}
+  .ring{
+    width:210px;height:210px;border-radius:50%;
+    border:2px solid rgba(126,224,200,.7);
+    box-shadow:0 0 50px rgba(94,205,180,.22),inset 0 0 50px rgba(94,205,180,.12);
+    transform:scale(1);will-change:transform;
+  }
+  .ring-label{
+    position:absolute;font-size:14px;letter-spacing:.34em;color:#d7fff5;
+    text-shadow:0 1px 8px rgba(0,0,0,.5);padding-left:.34em;
+  }
+
+  .action{
+    border-radius:20px;border:1px solid var(--line);background:rgba(0,0,0,.32);
+    padding:16px;display:flex;flex-direction:column;gap:8px;
+  }
+  .action-tag{margin:0;font-size:11px;letter-spacing:.16em;color:var(--accent-2)}
+  .action-text{
+    margin:0;font-size:20px;line-height:1.4;font-weight:700;color:var(--ink);
+    transition:opacity .22s ease;min-height:56px;
+  }
+  .action-text.fade{opacity:0}
+  .dots{display:flex;gap:6px}
+  .dots i{width:18px;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}
+  .dots i.on{background:var(--accent)}
+
+  .sos-foot{display:flex;flex-direction:column;gap:10px}
+  .sos-foot .chips .chip{min-height:40px;font-size:14px}
+
+  /* ---------- 记录屏 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stat{padding:14px 6px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+  .stat b{display:block;font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .stat i{display:block;margin-top:4px;font-style:normal;font-size:11px;color:var(--muted)}
+
+  .chart{display:flex;align-items:flex-end;gap:5px;height:112px}
+  .bar-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+  .bar-track{width:100%;flex:1;display:flex;align-items:flex-end;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}
+  .bar-track i{display:block;width:100%;background:linear-gradient(180deg,#9ef0dd,#3f9c88);border-radius:6px}
+  .bar-col span{font-size:10px;color:#6f8388}
+  .bar-col.now span{color:var(--accent);font-weight:700}
+
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-size:12.5px;padding:8px 12px;border-radius:10px;background:rgba(126,224,200,.1);color:#bdf3e6}
+  .tag b{font-weight:700;margin-left:4px;color:var(--accent)}
+
+  .list{display:flex;flex-direction:column}
+  .rec{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(126,224,200,.1)}
+  .rec:last-child{border-bottom:0}
+  .rec b{display:block;font-size:13.5px;font-weight:600}
+  .rec span{font-size:11.5px;color:#7d9296}
+  .rec .score{font-size:14px;font-weight:700;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .badge{font-size:10px;padding:3px 7px;border-radius:6px;background:rgba(126,224,200,.14);color:#a9f0e0;margin-left:8px}
+  .badge.warn{background:rgba(255,176,138,.14);color:#ffc7a8}
+  .empty{padding:16px 0;text-align:center;font-size:13px;color:#6f8388}
+
+  /* ---------- 延迟卡 ---------- */
+  #screen-delay{justify-content:flex-start}
+  .delay-clock{
+    font-size:64px;line-height:1;font-weight:800;letter-spacing:.02em;
+    color:var(--accent);font-variant-numeric:tabular-nums;text-align:center;margin:18px 0 8px;
+  }
+  .delay-what{margin:0 0 18px;text-align:center;font-size:14px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+  .delay-ask{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+  .delay-ask p{margin:0;font-size:16px;text-align:center;color:var(--ink)}
+  #delayRun{display:flex;flex-direction:column}
+
+  /* ---------- 睡前清单 ---------- */
+  .checks{display:flex;flex-direction:column;gap:10px}
+  .check{
+    display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 16px;
+    border-radius:16px;border:1px solid var(--line);background:var(--panel);text-align:left;width:100%;
+  }
+  .check .box{
+    flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid rgba(126,224,200,.45);
+    display:grid;place-items:center;font-size:15px;color:var(--ink-on-accent);line-height:1;
+  }
+  .check.on .box{background:var(--accent);border-color:var(--accent)}
+  .check .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .check .txt b{font-size:15px;font-weight:600}
+  .check .txt em{font-style:normal;font-size:11.5px;color:#7d9296;line-height:1.5}
+  .check.on{background:rgba(126,224,200,.08);border-color:rgba(126,224,200,.4)}
+  .check.on .txt b{color:#b9f6e9}
+  .check-progress{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .check-progress span{font-size:12px;color:var(--muted);text-align:center}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:rgba(16,32,30,.97);border:1px solid rgba(126,224,200,.35);color:var(--ink);
+    font-size:13px;padding:11px 18px;border-radius:12px;z-index:50;max-width:86vw;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+
+  @media (max-height:700px){
+    h1{font-size:27px}
+    .ring{width:156px;height:156px}
+    .screen{gap:10px}
+    .card{gap:14px;padding:14px}
+    .sos{min-height:112px}
+    .delay-clock{font-size:52px;margin-top:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .action-text{transition:none}
+    .primary:active,.sos:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<aside style="padding:12px;font-size:12px"><a href="../">生活小工具</a> · 记录仅在当前浏览器，换网站账号不会隔离。可在记录页导出或清空。日常工具不提供诊断或疗效保证。</aside>
+
+<!-- ========== 首页 ========== -->
+<section class="screen active" id="screen-home">
+  <header class="head">
+    <p class="eyebrow">独处急救 · 自助工具</p>
+    <h1>缓一缓</h1>
+    <p class="lede">有冲动的时候，先撑三分钟。<br />不评判，只延迟。</p>
+  </header>
+
+  <button class="sos" id="btnSos">
+    <span>现在有冲动</span>
+    <em>点一下，开始 3 分钟</em>
+  </button>
+
+  <p class="quick" id="homeQuick">还没有记录</p>
+
+  <div class="grid2">
+    <button class="tile" data-go="delay">延迟卡<em>十分钟后再决定</em></button>
+    <button class="tile" data-go="stats">记录<em>看时段与次数</em></button>
+  </div>
+  <button class="tile wide" data-go="checklist">睡前清单<em>先把环境布置好</em></button>
+
+  <p class="hint">数据只存在这台手机里，不上传、不登录。<br />任何页面都可以直接退出。</p>
+  <div class="warn" id="storageWarn" hidden>
+    这台手机的浏览器不允许本地保存，记录会丢。<br />请用电脑起一个本地服务再打开，或用系统浏览器打开本文件（不要用微信内置浏览器）。
+  </div>
+</section>
+
+<!-- ========== 急救屏 ========== -->
+<section class="screen" id="screen-sos">
+  <div class="hud">
+    <div class="bar"><i id="sosBar"></i></div>
+    <div class="hud-row">
+      <span id="sosClock">03:00</span>
+      <span class="hud-tag">现在不决定任何事</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="ring" id="sosRing"></div>
+    <span class="ring-label" id="sosBreath">吸气</span>
+  </div>
+
+  <div class="action">
+    <p class="action-tag">做这一件事</p>
+    <p class="action-text" id="sosAction" role="status" aria-live="polite">站起来，离开当前房间</p>
+    <div class="dots" id="sosDots"></div>
+  </div>
+
+  <div class="sos-foot">
+    <div class="chips" id="sosDurChips" role="group" aria-label="倒计时时长"></div>
+    <button class="ghost" id="btnSosStop">提前结束</button>
+  </div>
+</section>
+
+<!-- ========== 记录打分 ========== -->
+<section class="screen" id="screen-checkin">
+  <header class="head">
+    <p class="eyebrow">记一笔</p>
+    <h1 id="checkinTitle">刚才那阵过去了</h1>
+    <p class="lede" id="checkinSub">不用写得细，两个分数就够。</p>
+  </header>
+
+  <div class="card">
+    <label class="field">
+      <span class="field-label">刚才最强烈的时候 <b id="beforeVal">7</b> / 10</span>
+      <input id="beforeRange" type="range" min="0" max="10" step="1" value="7" aria-label="刚才最强烈的程度" />
+      <span class="scale"><i>很轻 0</i><i>极强 10</i></span>
+    </label>
+    <label class="field">
+      <span class="field-label">现在 <b id="afterVal">3</b> / 10</span>
+      <input id="afterRange" type="range" min="0" max="10" step="1" value="3" aria-label="现在的程度" />
+      <span class="scale"><i>没什么 0</i><i>还很强 10</i></span>
+    </label>
+    <div class="field">
+      <span class="field-label">现在的情况</span>
+      <div class="chips" id="outcomeChips" role="group" aria-label="结果"></div>
+    </div>
+    <div class="field">
+      <span class="field-label">刚才是什么在推着它（可多选）</span>
+      <div class="chips wrap" id="triggerChips" role="group" aria-label="触发因素"></div>
+    </div>
+  </div>
+
+  <button class="primary" id="btnCheckinSave">保存</button>
+  <button class="link" id="btnCheckinSkip">不记了，回首页</button>
+</section>
+
+<!-- ========== 延迟卡 ========== -->
+<section class="screen" id="screen-delay">
+  <header class="head row-head">
+    <div class="head">
+      <p class="eyebrow">延迟卡</p>
+      <h1>十分钟后再决定</h1>
+    </div>
+    <button class="link" id="btnDelayBack">返回</button>
+  </header>
+
+  <div id="delaySetup">
+    <p class="lede">把它往后放，不代表放弃。写一句，然后等。</p>
+    <div class="card" style="margin-top:14px">
+      <label class="field">
+        <span class="field-label">我想做的是</span>
+        <input id="delayText" class="text-input" type="text" maxlength="60" placeholder="写一句就够，比如：打开那个网站" />
+      </label>
+      <div class="field">
+        <span class="field-label">先等多久</span>
+        <div class="chips" id="delayChips" role="group" aria-label="延迟时长"></div>
+      </div>
+    </div>
+    <button class="primary" id="btnDelayStart" style="margin-top:16px">开始倒计时</button>
+    <p class="hint" style="margin-top:12px">不写也行，直接开始。</p>
+  </div>
+
+  <div id="delayRun" hidden>
+    <div class="delay-clock" id="delayClock">10:00</div>
+    <p class="delay-what" id="delayWhat"></p>
+    <div class="bar thin"><i id="delayBar"></i></div>
+
+    <div class="delay-ask" id="delayAsk" hidden>
+      <p>时间到了。还想吗？</p>
+      <div class="chips">
+        <button class="chip" id="btnDelayAgain">再等 10 分钟</button>
+        <button class="chip solid" id="btnDelayNo">不想了</button>
+      </div>
+    </div>
+
+    <button class="ghost" id="btnDelayCancel" style="margin-top:28px">这次先算了</button>
+  </div>
+</section>
+
+<!-- ========== 记录与趋势 ========== -->
+<section class="screen" id="screen-stats">
+  <header class="head row-head">
+    <div class="head">
+      <p class="eyebrow">记录</p>
+      <h1>看趋势</h1>
+    </div>
+    <button class="link" id="btnStatsBack">返回</button>
+  </header>
+
+  <div class="stats" id="statsNums"></div>
+
+  <div class="card">
+    <span class="field-label">近 30 天，你最容易在什么时候有冲动</span>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <div class="card">
+    <span class="field-label">常见的推力</span>
+    <div class="tags" id="topTriggers"></div>
+  </div>
+
+  <div class="card">
+    <span class="field-label">最近几次</span>
+    <div class="list" id="recentList"></div>
+  </div>
+
+  <div class="sub-links">
+    <button class="link" id="btnExport">导出数据</button>
+    <button class="link danger" id="btnClear">清空记录</button>
+  </div>
+  <p class="hint">只统计“撑过去”的次数，不记失败天数。</p>
+</section>
+
+<!-- ========== 睡前清单 ========== -->
+<section class="screen" id="screen-checklist">
+  <header class="head row-head">
+    <div class="head">
+      <p class="eyebrow">睡前</p>
+      <h1>把环境布置好</h1>
+    </div>
+    <button class="link" id="btnChecklistBack">返回</button>
+  </header>
+
+  <p class="lede">做完这几件，今晚就不太容易失控。</p>
+  <div class="checks" id="checks"></div>
+
+  <div class="check-progress">
+    <span id="checkProgress">0 / 5</span>
+    <div class="bar thin"><i id="checkBar"></i></div>
+  </div>
+  <p class="hint">清单每天重置，不攒连续天数，也不扣分。</p>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var KEY = 'simplelife.tools.urge.v1';
+  var DAY = 86400000;
+
+  /* ---------------- 状态与存储 ---------------- */
+  var store = { records: [], checks: {} };
+  var storageOK = true;
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var data = JSON.parse(raw);
+        store = lifeToolSafety.urge(data);
+      }
+    }catch(e){
+      storageOK = false;
+    }
+  }
+
+  function save(){
+    try{
+      var cutoff = Date.now() - 90 * DAY;
+      store = lifeToolSafety.urge(store);
+      store.records = store.records.filter(function(r){ return r && r.t >= cutoff; });
+      var keys = Object.keys(store.checks);
+      if(keys.length > 60){
+        keys.sort();
+        keys.slice(0, keys.length - 60).forEach(function(k){ delete store.checks[k]; });
+      }
+      localStorage.setItem(KEY, JSON.stringify(store));
+      return true;
+    }catch(e){
+      storageOK = false;
+      showStorageWarn();
+      return false;
+    }
+  }
+
+  function showStorageWarn(){
+    var el = $('#storageWarn');
+    if(el) el.hidden = false;
+  }
+
+  /* ---------------- 小工具 ---------------- */
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function fmtClock(ms){
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return pad(m) + ':' + pad(s);
+  }
+  function dayKey(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function fmtWhen(ts){
+    var d = new Date(ts);
+    var today = dayKey(Date.now());
+    var that = dayKey(ts);
+    var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if(that === today) return '今天 ' + hm;
+    if(that === dayKey(Date.now() - DAY)) return '昨天 ' + hm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+  function ease(t){ return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function vibrate(ms){
+    if(navigator.vibrate){
+      try{ navigator.vibrate(ms); }catch(e){}
+    }
+  }
+  var toastTimer = 0;
+  function toast(msg){
+    var el = $('#toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.hidden = true; }, 2400);
+  }
+
+  /* ---------------- 屏幕切换 ---------------- */
+  var SCREENS = ['home', 'sos', 'checkin', 'delay', 'stats', 'checklist'];
+  var current = 'home';
+
+  function showScreen(name){
+    SCREENS.forEach(function(n){
+      var el = $('#screen-' + n);
+      if(el) el.classList.toggle('active', n === name);
+    });
+    current = name;
+    window.scrollTo(0, 0);
+    if(name === 'home') renderHome();
+    if(name === 'stats') renderStats();
+    if(name === 'checklist') renderChecklist();
+  }
+
+  /* ---------------- 首页 ---------------- */
+  function weekRecords(){
+    var since = Date.now() - 7 * DAY;
+    return store.records.filter(function(r){ return r.t >= since; });
+  }
+  function streakDays(){
+    var days = {};
+    store.records.forEach(function(r){ days[dayKey(r.t)] = true; });
+    var n = 0;
+    var offset = days[dayKey(Date.now())] ? 0 : 1;
+    for(var i = offset; i < 400; i++){
+      if(days[dayKey(Date.now() - i * DAY)]) n++;
+      else break;
+    }
+    return n;
+  }
+  function renderHome(){
+    var w = weekRecords();
+    var passed = w.filter(function(r){ return r.outcome === 'passed'; }).length;
+    var text;
+    if(!store.records.length){
+      text = '还没有记录';
+    }else{
+      text = '本周有 ' + w.length + ' 次冲动，撑过 ' + passed + ' 次 · 连续 ' + streakDays() + ' 天';
+    }
+    $('#homeQuick').textContent = text;
+  }
+
+  /* ---------------- 急救：倒计时 + 动作轮换 ---------------- */
+  var ACTIONS = [
+    '站起来，离开现在这个房间',
+    '去洗手间，用冷水洗把脸',
+    '做 20 个深蹲，边做边数出声',
+    '喝一大杯水，慢慢喝完',
+    '把手机放到另一个房间去',
+    '走到窗边，把窗户打开',
+    '给一个朋友发条消息，不用提这件事',
+    '穿上鞋，下楼走一圈',
+    '把房间里的大灯打开',
+    '坐下，做五次很慢的深呼吸'
+  ];
+  var DURS = [90, 180, 600];
+  var SOS = { startAt: 0, dur: 180000, raf: 0, idx: -1, phase: -1, running: false };
+
+  function buildChips(box, items, onPick){
+    box.innerHTML = '';
+    items.forEach(function(it){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.val = String(it.val);
+      b.textContent = it.label;
+      b.addEventListener('click', function(){ onPick(it.val, b); });
+      box.appendChild(b);
+    });
+  }
+
+  function markChips(box, val){
+    Array.prototype.forEach.call(box.children, function(b){
+      b.classList.toggle('on', b.dataset.val === String(val));
+    });
+  }
+
+  function buildSosDurs(){
+    buildChips($('#sosDurChips'), DURS.map(function(d){
+      return { val: d, label: d < 120 ? d + ' 秒' : (d / 60) + ' 分钟' };
+    }), function(val){
+      var elapsed = SOS.running ? Math.max(0, SOS.dur - (SOS.startAt + SOS.dur - Date.now())) : 0;
+      SOS.dur = val * 1000;
+      SOS.startAt = Date.now() - elapsed;
+      markChips($('#sosDurChips'), val);
+      try{ localStorage.setItem('simplelife.tools.urge.sosDur', String(val)); }catch(e){}
+    });
+    var saved = 180;
+    try{ saved = parseInt(localStorage.getItem('simplelife.tools.urge.sosDur') || '180', 10) || 180; }catch(e){}
+    if(DURS.indexOf(saved) === -1) saved = 180;
+    SOS.dur = saved * 1000;
+    markChips($('#sosDurChips'), saved);
+  }
+
+  function buildDots(){
+    var box = $('#sosDots');
+    box.innerHTML = '';
+    ACTIONS.forEach(function(){
+      var i = document.createElement('i');
+      box.appendChild(i);
+    });
+  }
+
+  function setAction(idx){
+    SOS.idx = idx;
+    var el = $('#sosAction');
+    el.classList.add('fade');
+    setTimeout(function(){
+      el.textContent = ACTIONS[idx];
+      el.classList.remove('fade');
+    }, 180);
+    Array.prototype.forEach.call($('#sosDots').children, function(dot, i){
+      dot.classList.toggle('on', i === idx);
+    });
+  }
+
+  function startSos(){
+    stopSos();
+    buildSosDurs();
+    buildDots();
+    SOS.running = true;
+    SOS.idx = -1;
+    SOS.phase = -1;
+    SOS.startAt = Date.now();
+    setAction(0);
+    $('#sosClock').textContent = fmtClock(SOS.dur);
+    $('#sosBar').style.transform = 'scaleX(1)';
+    showScreen('sos');
+    SOS.raf = requestAnimationFrame(sosTick);
+  }
+
+  function stopSos(){
+    SOS.running = false;
+    if(SOS.raf) cancelAnimationFrame(SOS.raf);
+    SOS.raf = 0;
+  }
+
+  function sosTick(){
+    if(!SOS.running) return;
+    if(SOS.raf) cancelAnimationFrame(SOS.raf);
+    SOS.raf = 0;
+    var now = Date.now();
+    var remain = SOS.startAt + SOS.dur - now;
+    if(remain < 0) remain = 0;
+    var elapsed = SOS.dur - remain;
+
+    $('#sosClock').textContent = fmtClock(remain);
+    $('#sosBar').style.transform = 'scaleX(' + (SOS.dur ? (remain / SOS.dur).toFixed(4) : 0) + ')';
+
+    var p = elapsed % 10000;
+    var scale, label, phase;
+    if(p < 4000){
+      label = '吸气';
+      scale = 1 + 0.34 * ease(p / 4000);
+      phase = 0;
+    }else{
+      label = '呼气';
+      scale = 1.34 - 0.34 * ease((p - 4000) / 6000);
+      phase = 1;
+    }
+    $('#sosRing').style.transform = 'scale(' + scale.toFixed(3) + ')';
+    if(phase !== SOS.phase){
+      SOS.phase = phase;
+      $('#sosBreath').textContent = label;
+      vibrate(phase === 0 ? 20 : 12);
+    }
+
+    var ai = Math.floor(elapsed / 30000) % ACTIONS.length;
+    if(ai !== SOS.idx) setAction(ai);
+
+    if(remain <= 0){
+      stopSos();
+      openCheckin('sos');
+      return;
+    }
+    SOS.raf = requestAnimationFrame(sosTick);
+  }
+
+  /* ---------------- 打分记录 ---------------- */
+  var TRIGGERS = ['深夜', '无聊', '压力大', '一个人待着', '喝了酒', '情绪低落', '刷到相关内容', '房间太安静'];
+  var OUTCOMES = [
+    { val: 'passed', label: '缓下来了' },
+    { val: 'unsure', label: '还有点想' },
+    { val: 'failed', label: '没撑住' }
+  ];
+  var checkin = { kind: 'sos', outcome: 'passed', triggers: [] };
+
+  function openCheckin(kind){
+    checkin.kind = kind;
+    checkin.outcome = 'passed';
+    checkin.triggers = [];
+    $('#beforeRange').value = '7';
+    $('#afterRange').value = '3';
+    $('#beforeVal').textContent = '7';
+    $('#afterVal').textContent = '3';
+    $('#checkinTitle').textContent = kind === 'sos' ? '刚才那阵过去了' : '这一次结束了';
+    $('#checkinSub').textContent = kind === 'sos'
+      ? '不用写得细，两个分数就够。'
+      : '把它记下来，比忍着更有用。';
+
+    buildChips($('#outcomeChips'), OUTCOMES, function(val, btn){
+      checkin.outcome = val;
+      markChips($('#outcomeChips'), val);
+    });
+    markChips($('#outcomeChips'), 'passed');
+
+    buildChips($('#triggerChips'), TRIGGERS.map(function(t){ return { val: t, label: t }; }), function(val, btn){
+      var at = checkin.triggers.indexOf(val);
+      if(at === -1) checkin.triggers.push(val);
+      else checkin.triggers.splice(at, 1);
+      btn.classList.toggle('on', at === -1);
+    });
+
+    showScreen('checkin');
+  }
+
+  $('#beforeRange').addEventListener('input', function(e){
+    $('#beforeVal').textContent = e.target.value;
+  });
+  $('#afterRange').addEventListener('input', function(e){
+    $('#afterVal').textContent = e.target.value;
+  });
+
+  $('#btnCheckinSave').addEventListener('click', function(){
+    var rec = {
+      t: Date.now(),
+      kind: checkin.kind,
+      before: parseInt($('#beforeRange').value, 10),
+      after: parseInt($('#afterRange').value, 10),
+      outcome: checkin.outcome,
+      triggers: checkin.triggers.slice(),
+      text: checkin.kind === 'delay' ? (checkin.text || '') : ''
+    };
+    store.records.push(rec);
+    var ok = save();
+    showScreen('home');
+    toast(ok ? '记下了' : '这次没存上');
+  });
+
+  $('#btnCheckinSkip').addEventListener('click', function(){ showScreen('home'); });
+
+  /* ---------------- 延迟卡 ---------------- */
+  var DLY = { endAt: 0, raf: 0, dur: 600000, running: false, text: '' };
+  var DELAY_DURS = [600, 1200, 1800];
+  var delayPick = 600000;
+
+  function buildDelayChips(){
+    buildChips($('#delayChips'), DELAY_DURS.map(function(d){
+      return { val: d, label: (d / 60) + ' 分钟' };
+    }), function(val){
+      delayPick = val * 1000;
+      markChips($('#delayChips'), val);
+    });
+    markChips($('#delayChips'), delayPick / 1000);
+  }
+
+  function startDelay(){
+    DLY.dur = delayPick;
+    DLY.text = ($('#delayText').value || '').trim();
+    DLY.endAt = Date.now() + DLY.dur;
+    DLY.running = true;
+    $('#delaySetup').hidden = true;
+    $('#delayRun').hidden = false;
+    $('#delayAsk').hidden = true;
+    $('#delayWhat').textContent = DLY.text ? '你写的是：' + DLY.text : '先不做，等计时结束。';
+    $('#delayBar').style.transform = 'scaleX(1)';
+    $('#delayClock').textContent = fmtClock(DLY.dur);
+    DLY.raf = requestAnimationFrame(delayTick);
+  }
+
+  function delayTick(){
+    if(!DLY.running) return;
+    if(DLY.raf) cancelAnimationFrame(DLY.raf);
+    DLY.raf = 0;
+    var remain = DLY.endAt - Date.now();
+    if(remain <= 0){
+      DLY.running = false;
+      $('#delayClock').textContent = '00:00';
+      $('#delayBar').style.transform = 'scaleX(0)';
+      $('#delayAsk').hidden = false;
+      vibrate([30, 80, 30]);
+      return;
+    }
+    $('#delayClock').textContent = fmtClock(remain);
+    $('#delayBar').style.transform = 'scaleX(' + (remain / DLY.dur).toFixed(4) + ')';
+    DLY.raf = requestAnimationFrame(delayTick);
+  }
+
+  function stopDelay(){
+    DLY.running = false;
+    if(DLY.raf) cancelAnimationFrame(DLY.raf);
+    DLY.raf = 0;
+    $('#delayAsk').hidden = true;
+    $('#delayRun').hidden = true;
+    $('#delaySetup').hidden = false;
+    $('#delayText').value = '';
+  }
+
+  $('#btnDelayStart').addEventListener('click', startDelay);
+
+  $('#btnDelayAgain').addEventListener('click', function(){
+    DLY.endAt = Date.now() + 600000;
+    DLY.dur = 600000;
+    DLY.running = true;
+    $('#delayAsk').hidden = true;
+    $('#delayBar').style.transform = 'scaleX(1)';
+    DLY.raf = requestAnimationFrame(delayTick);
+  });
+
+  $('#btnDelayNo').addEventListener('click', function(){
+    DLY.running = false;
+    checkin.kind = 'delay';
+    checkin.text = DLY.text;
+    var rec = {
+      t: Date.now(), kind: 'delay', before: null, after: 0,
+      outcome: 'passed', triggers: [], text: DLY.text
+    };
+    store.records.push(rec);
+    var ok = save();
+    stopDelay();
+    showScreen('home');
+    toast(ok ? '又撑过一次' : '这次没存上');
+  });
+
+  $('#btnDelayCancel').addEventListener('click', function(){
+    stopDelay();
+    toast('没关系，下次再来');
+  });
+
+  $('#btnDelayBack').addEventListener('click', function(){
+    stopDelay();
+    showScreen('home');
+  });
+
+  /* ---------------- 统计 ---------------- */
+  function renderStats(){
+    var w = weekRecords();
+    var passedWeek = w.filter(function(r){ return r.outcome === 'passed'; }).length;
+    var passedAll = store.records.filter(function(r){ return r.outcome === 'passed'; }).length;
+
+    $('#statsNums').innerHTML =
+      '<div class="stat"><b>' + w.length + '</b><i>本周次数</i></div>' +
+      '<div class="stat"><b>' + passedAll + '</b><i>累计撑过</i></div>' +
+      '<div class="stat"><b>' + streakDays() + '</b><i>连续天数</i></div>';
+
+    // 24 小时 -> 8 段
+    var buckets = new Array(8).fill(0);
+    var since = Date.now() - 30 * DAY;
+    store.records.forEach(function(r){
+      if(r.t < since) return;
+      var h = new Date(r.t).getHours();
+      buckets[Math.floor(h / 3)]++;
+    });
+    var max = Math.max.apply(null, buckets) || 1;
+    var nowBucket = Math.floor(new Date().getHours() / 3);
+    var chart = $('#chart');
+    chart.innerHTML = '';
+    buckets.forEach(function(v, i){
+      var col = document.createElement('div');
+      col.className = 'bar-col' + (i === nowBucket ? ' now' : '');
+      var track = document.createElement('div');
+      track.className = 'bar-track';
+      var fill = document.createElement('i');
+      fill.style.height = (v ? Math.max(6, Math.round(v / max * 100)) : 0) + '%';
+      track.appendChild(fill);
+      var label = document.createElement('span');
+      label.textContent = pad(i * 3);
+      col.appendChild(track);
+      col.appendChild(label);
+      chart.appendChild(col);
+    });
+
+    // 触发因素
+    var counts = {};
+    store.records.forEach(function(r){
+      (r.triggers || []).forEach(function(t){ counts[t] = (counts[t] || 0) + 1; });
+    });
+    var top = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, 5);
+    var tagBox = $('#topTriggers');
+    if(!top.length){
+      tagBox.innerHTML = '<span class="empty">记录几次之后，这里会出现规律。</span>';
+    }else{
+      tagBox.innerHTML = top.map(function(t){
+        return '<span class="tag">' + lifeToolSafety.escape(t) + '<b>' + counts[t] + '</b></span>';
+      }).join('');
+    }
+
+    // 最近记录
+    var list = $('#recentList');
+    var recent = store.records.slice(-8).reverse();
+    if(!recent.length){
+      list.innerHTML = '<span class="empty">还没有记录。</span>';
+    }else{
+      list.innerHTML = recent.map(function(r){
+        var badge = r.outcome === 'passed'
+          ? '<span class="badge">缓下来了</span>'
+          : (r.outcome === 'failed' ? '<span class="badge warn">没撑住</span>' : '<span class="badge warn">还有点想</span>');
+        var score = (r.before === null || r.before === undefined)
+          ? (r.kind === 'delay' ? '延迟卡' : '—')
+          : r.before + ' → ' + r.after;
+        var sub = r.kind === 'delay' ? '延迟卡' : '急救';
+        if(r.text) sub += ' · ' + r.text;
+        return '<div class="rec"><div><b>' + fmtWhen(r.t) + badge + '</b><span>' + lifeToolSafety.escape(sub) + '</span></div>' +
+          '<div class="score">' + lifeToolSafety.escape(score) + '</div></div>';
+      }).join('');
+    }
+  }
+
+  $('#btnStatsBack').addEventListener('click', function(){ showScreen('home'); });
+
+  $('#btnExport').addEventListener('click', function(){
+    try{
+      var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data: store }, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'huanyihuan-' + dayKey(Date.now()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      toast('已导出');
+    }catch(e){
+      toast('这台手机不支持导出');
+    }
+  });
+
+  $('#btnClear').addEventListener('click', function(){
+    if(!window.confirm('清空全部记录？这个操作不能撤销。')) return;
+    store.records = [];
+    store.checks = {};
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    renderStats();
+    renderHome();
+    toast('已清空');
+  });
+
+  /* ---------------- 睡前清单 ---------------- */
+  var CHECKS = [
+    { id: 'phone', label: '手机放到卧室外充电', note: '离床越远越好，别放在枕边' },
+    { id: 'apps', label: '关掉或限制容易触发的内容', note: '浏览器隐私模式、短视频、社交 App' },
+    { id: 'tomorrow', label: '写下明天第一件事', note: '给大脑一个明确的落点' },
+    { id: 'open', label: '门或窗帘留一点开', note: '减少“封闭感”，别给自己造密室' },
+    { id: 'sleep', label: '定一个今晚的睡觉闹钟', note: '比如 23:30，到点就躺下' }
+  ];
+
+  function renderChecklist(){
+    var key = dayKey(Date.now());
+    var done = store.checks[key] || [];
+    var box = $('#checks');
+    box.innerHTML = '';
+    CHECKS.forEach(function(item){
+      var on = done.indexOf(item.id) !== -1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'check' + (on ? ' on' : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.innerHTML = '<span class="box">' + (on ? '✓' : '') + '</span>' +
+        '<span class="txt"><b>' + item.label + '</b><em>' + item.note + '</em></span>';
+      b.addEventListener('click', function(){
+        var list = store.checks[key] || [];
+        var at = list.indexOf(item.id);
+        if(at === -1) list.push(item.id);
+        else list.splice(at, 1);
+        store.checks[key] = list;
+        save();
+        renderChecklist();
+      });
+      box.appendChild(b);
+    });
+
+    var n = (store.checks[key] || []).length;
+    $('#checkProgress').textContent = n + ' / ' + CHECKS.length;
+    $('#checkBar').style.transform = 'scaleX(' + (n / CHECKS.length).toFixed(3) + ')';
+  }
+
+  $('#btnChecklistBack').addEventListener('click', function(){ showScreen('home'); });
+
+  /* ---------------- 事件绑定 ---------------- */
+  $('#btnSos').addEventListener('click', startSos);
+  $('#btnSosStop').addEventListener('click', function(){
+    stopSos();
+    openCheckin('sos');
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function(el){
+    el.addEventListener('click', function(){
+      var target = el.getAttribute('data-go');
+      if(target === 'delay') buildDelayChips();
+      showScreen(target);
+    });
+  });
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    if(SOS.running) sosTick();
+    if(DLY.running) delayTick();
+  });
+
+  window.addEventListener('pagehide', function(){ stopSos(); DLY.running = false; });
+
+  /* ---------------- 启动 ---------------- */
+  load();
+  if(!storageOK) showStorageWarn();
+  renderHome();
+  buildDelayChips();
+  buildSosDurs();
+  buildDots();
+})();
+</script>
+</body>
+</html>
