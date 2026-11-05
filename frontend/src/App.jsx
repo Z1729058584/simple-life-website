@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import FilingLinks from "./FilingLinks";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const KEYS = {
@@ -411,7 +412,7 @@ export default function App() {
             <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "请稍候" : authMode === "login" ? "登录" : "创建账号"}</button>
           </form>
         </section>
-        <footer className="icp-footer auth-icp"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer>
+        <footer className="icp-footer auth-icp"><FilingLinks /></footer>
       </main>
     );
   }
@@ -580,7 +581,7 @@ export default function App() {
             </section>
           </div>
         ) : null}
-        <footer className="icp-footer"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a></footer>
+        <footer className="icp-footer"><FilingLinks /></footer>
       </main>
 
       {settingsOpen ? (

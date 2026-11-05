@@ -1,0 +1,7 @@
+.filing-links { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 18px; min-width:0; max-width:100%; }
+.filing-links .filing-link { display:inline-flex; align-items:center; gap:5px; color:inherit; font-size:12px; line-height:1.8; max-width:100%; }
+.filing-link img { flex:0 0 20px; width:20px; height:20px; object-fit:contain; }
+.filing-link span { overflow-wrap:anywhere; }
+.filing-link:focus-visible { outline:2px solid #52715d; outline-offset:4px; }
+footer:has(.filing-links) { flex-wrap:wrap; gap:14px 24px; }
+@media(max-width:600px) { .filing-links { width:100%; row-gap:8px; } }

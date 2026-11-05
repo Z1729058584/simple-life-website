@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>数据监控 · 小强桌宠</title><link rel="stylesheet" href="/admin.css"><script src="/admin.js" defer></script><link rel="icon" type="image/jpeg" href="/assets/site-logo.jpg?v=20261029"><link rel="apple-touch-icon" href="/assets/site-logo.jpg?v=20261029"><link rel="stylesheet" href="/brand.css?v=20261029"></head>
+<title>数据监控 · 小强桌宠</title><link rel="stylesheet" href="/admin.css"><script src="/admin.js" defer></script><link rel="icon" type="image/jpeg" href="/assets/site-logo.jpg?v=20261029"><link rel="apple-touch-icon" href="/assets/site-logo.jpg?v=20261029"><link rel="stylesheet" href="/brand.css?v=20261029"><link rel="stylesheet" href="/filing.css?v=20261103"></head>
 <body><header><a class="brand" href="/"><img class="brand-logo" src="/assets/site-logo.jpg?v=20261029" alt="" width="48" height="56"><div class="brand-copy">小强桌宠</div></a><span>管理员数据监控</span></header><main>
 <h1>网站数据监控</h1><p>共同回忆保存时自动检查文字，无需管理员审核；公开分享仍关闭。</p><p id="notice" role="status" aria-live="polite">请登录获授权的管理员账号。</p>
 <section id="login"><form id="login-form"><label>邮箱<input name="email" type="email" autocomplete="username" required maxlength="320"></label><label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button>登录管理面板</button></form><p>管理员资格由服务器绑定账号ID；注册、改名或修改网址均不能获得权限。</p></section>
@@ -16,4 +16,4 @@
 <p>现存注册总量/新增注册：来自真实账号表，新增按所选日期统计仍存在的账号。账号注销后不计入，不能当作历史累计注册总数；可早于访问采集启用时间。注册时间依据服务端既有时间存储时区换算。</p>
 <p>下载请求：到达API的GET请求（包括无效票据）；票据生成、HEAD和被边缘限流的请求不计。完整传输：授权成功、HTTP 200且响应全部字节交给服务端传输层；去重完成按有效票据指纹去重，同一票据重复下载只计一次。网站/桌宠渠道按票据区分，不按ZIP/EXE扩展名猜测。Range的206响应单列部分传输，不合并冒充完整下载。它不能证明用户已落盘、解压或安装成功。</p>
 <p>访问和下载只从采集启用后开始，零值不表示此前无人访问；保留最近90天明细，跨重启去重，无历史回填。采集为尽力而为，不保存原始票据、查询参数、IP、UA、表单或聊天内容。</p>
-</section></div></main></body></html>
+</section></div></main><footer><div class="filing-links"><a class="icp-link filing-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2026087238号-1</a><a class="filing-link" href="https://beian.mps.gov.cn/#/query/webSearch?code=33010602015070" target="_blank" rel="noopener noreferrer"><img src="/assets/public-security-beian.png" width="20" height="20" alt="" aria-hidden="true"><span>浙公网安备33010602015070号</span></a></div></footer></body></html>
