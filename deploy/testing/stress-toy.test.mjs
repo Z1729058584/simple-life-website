@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('../../portal/tools/stress_toy/index.html',import.meta.url),'utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+function harness(){
+ const nodes=new Map(),events={},windowEvents={},frames=new Map(),captures=new Set(),calls={closed:0,created:0,vibrations:[],draws:0};let id=0;
+ const graphics=new Proxy({}, {get:(o,k)=>o[k]??(o[k]=()=>{calls.draws++;return {addColorStop(){}};})});
+ function node(){return {style:{},events:{},clientWidth:320,clientHeight:640,classList:{add(){},remove(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(k,v){this[k]=v;},getAttribute(){return this.mat;},getBoundingClientRect(){return {left:0,top:0};},getContext(){return graphics;},setPointerCapture(i){captures.add(i);},hasPointerCapture(i){return captures.has(i);},releasePointerCapture(i){captures.delete(i);}};}
+ const mats=['dough','bubble','paper'].map(mat=>Object.assign(node(),{mat}));
+ const document={hidden:false,getElementById(k){if(!nodes.has(k))nodes.set(k,node());return nodes.get(k);},querySelectorAll(){return mats;},createElement:node,addEventListener(k,v){events[k]=v;}};
+ class Audio{constructor(){calls.created++;this.sampleRate=100;this.state='running';}createBuffer(){return {getChannelData(){return new Float32Array(40);}};}close(){calls.closed++;return Promise.resolve();}}
+ const context=vm.createContext({document,window:{devicePixelRatio:1,innerWidth:320,innerHeight:640,AudioContext:Audio,addEventListener(k,v){windowEvents[k]=v;}},navigator:{vibrate(v){calls.vibrations.push(v);}},location:{assign(v){calls.destination=v;}},requestAnimationFrame(fn){frames.set(++id,fn);return id;},cancelAnimationFrame(i){frames.delete(i);},setTimeout,clearTimeout,performance:{now:()=>100},Map,Math,Float32Array});
+ vm.runInContext(script,context);return {nodes,events,windowEvents,frames,captures,calls,document,mats};
+}
+test('three materials render without startup audio',()=>{
+ const h=harness();assert.equal(h.calls.created,0);assert.equal(h.frames.size,1);
+ for(const mat of h.mats){mat.events.click();const [id,frame]=[...h.frames][0];h.frames.delete(id);frame(100);assert.equal(h.frames.size,1);}
+ assert.ok(h.calls.draws>0);assert.equal(h.nodes.get('stage').width,320);
+});
+test('background closes audio, releases capture and cancels animation; resume is single',()=>{
+ const h=harness(),canvas=h.nodes.get('stage');canvas.events.pointerdown({pointerId:7,clientX:120,clientY:140,preventDefault(){}});
+ assert.equal(h.calls.created,1);assert.ok(h.captures.has(7));h.document.hidden=true;h.events.visibilitychange();
+ assert.equal(h.calls.closed,1);assert.equal(h.captures.size,0);assert.equal(h.frames.size,0);assert.equal(h.calls.vibrations.at(-1),0);
+ h.document.hidden=false;h.events.visibilitychange();h.windowEvents.pageshow();assert.equal(h.frames.size,1);assert.equal(h.calls.created,1);
+ h.windowEvents.pagehide();assert.equal(h.frames.size,0);
+});
+test('muted contact does not create audio; capture loss and Escape leave safely',()=>{
+ const h=harness();h.nodes.get('btnSound').events.click.call(h.nodes.get('btnSound'));
+ const canvas=h.nodes.get('stage');canvas.events.pointerdown({pointerId:1,clientX:1,clientY:1,preventDefault(){}});assert.equal(h.calls.created,0);
+ canvas.events.lostpointercapture({pointerId:1});assert.equal(h.captures.size,0);
+ h.events.keydown({key:'Escape'});assert.equal(h.calls.destination,'../');assert.equal(h.frames.size,0);
+});
+test('zero-storage page blocks network, preserves zoom and exposes back navigation',()=>{
+ assert.doesNotMatch(html,/localStorage|sessionStorage|fetch\s*\(|XMLHttpRequest|sendBeacon|analytics|innerHTML|maximum-scale/);
+ assert.match(html,/connect-src 'none'/);assert.match(html,/id="backTools" href="\.\.\/"/);assert.match(html,/safe-area-inset-bottom/);
+});

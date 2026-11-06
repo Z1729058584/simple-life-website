@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#12100e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="解压罐" />
+<meta name="description" content="解压罐：揉面团、捏气泡膜、撕纸，单文件离线可用的触感解压小玩意。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312100e'/%3E%3Ccircle cx='32' cy='34' r='17' fill='%23e0ab7c'/%3E%3C/svg%3E" />
+<title>解压罐</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#12100e;color:#efe6dc;overflow:hidden;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #stage{
+    position:fixed;inset:0;width:100%;height:100%;display:block;
+    touch-action:none;cursor:pointer;
+  }
+  .layer{position:fixed;left:0;right:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between}
+  .top{top:0;padding:calc(14px + env(safe-area-inset-top)) 18px 0}
+  .brand{
+    font-size:13px;letter-spacing:.22em;color:#a2938a;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);
+  }
+  .tools{display:flex;gap:8px}
+  .icon{
+    pointer-events:auto;width:44px;height:44px;border-radius:50%;
+    display:grid;place-items:center;font-size:17px;line-height:1;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    color:#e9ded3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .icon:active{background:rgba(255,255,255,.14)}
+  .icon[aria-pressed="false"]{color:#7d7269}
+  .back{pointer-events:auto;color:inherit;text-decoration:underline;display:inline-block;min-height:44px;padding:12px 4px;letter-spacing:normal}
+  :focus-visible{outline:2px solid #f3d3b0;outline-offset:3px}
+  @media(max-width:350px){.top{padding-left:10px;padding-right:10px}.tools{gap:4px}.brand{letter-spacing:normal}.mat{padding:0 12px;min-width:60px}}
+
+  .bottom{bottom:0;justify-content:center;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+  .mats{
+    pointer-events:auto;display:flex;gap:6px;padding:6px;border-radius:22px;
+    background:rgba(28,24,21,.82);border:1px solid rgba(255,255,255,.08);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 12px 30px rgba(0,0,0,.45);
+  }
+  .mat{
+    min-width:78px;min-height:48px;padding:0 18px;border-radius:17px;
+    font-size:16px;font-weight:600;letter-spacing:.1em;color:#9c8f85;
+    background:transparent;border:0;
+  }
+  .mat.on{color:#1a1310;background:linear-gradient(135deg,#f3d3b0,#dfa878)}
+  .mat:active{transform:translateY(1px)}
+
+  .hint{
+    position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));
+    text-align:center;font-size:13px;color:#8b7d73;pointer-events:none;
+    transition:opacity .5s ease;padding:0 24px;line-height:1.6;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);
+  }
+  .hint.gone{opacity:0}
+
+  @media (max-height:640px){
+    .mat{min-height:44px;font-size:15px;min-width:70px}
+    .hint{bottom:calc(84px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hint{transition:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="解压玩具交互区"></canvas>
+
+<div class="layer top">
+  <span class="brand"><a class="back" id="backTools" href="../" aria-label="返回生活小工具">← 小工具</a> · 解压罐</span>
+  <span class="tools">
+    <button class="icon" id="btnSound" aria-pressed="true" aria-label="声音开关">🔈</button>
+    <button class="icon" id="btnReset" aria-label="重新来一张">↺</button>
+  </span>
+</div>
+
+<p class="hint" id="hint">按住揉两下，用力也没关系</p>
+
+<div class="layer bottom">
+  <div class="mats" role="group" aria-label="选择材质">
+    <button class="mat on" data-mat="dough">揉</button>
+    <button class="mat" data-mat="bubble">捏</button>
+    <button class="mat" data-mat="paper">撕</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var hintEl = document.getElementById('hint');
+
+  var W = 0, H = 0, DPR = 1;
+  var mat = 'dough';
+  var soundOn = true;
+  var hinted = false;
+  var bgGrad = null;
+
+  var COL = {
+    bg0: '#191512',
+    bg1: '#0c0a09',
+    doughLight: '#f6d7b4',
+    doughMid: '#dda377',
+    doughDark: '#a86f47',
+    doughRim: 'rgba(255,226,198,.5)',
+    bubble: '#bcd8e6',
+    paper: '#f3eee3'
+  };
+
+  /* ---------------- 尺寸 ---------------- */
+  function resize(){
+    if(pointers)clearPointers();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.34, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+    bgGrad.addColorStop(0, '#221c18');
+    bgGrad.addColorStop(0.55, COL.bg0);
+    bgGrad.addColorStop(1, COL.bg1);
+    layoutDough();
+    layoutBubbles();
+    layoutPaper(true);
+  }
+
+  function clear(){
+    ctx.fillStyle = bgGrad || COL.bg0;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ---------------- 声音 ---------------- */
+  var ac = null, noiseBuf = null;
+  function closeAudio(){
+    var previous=ac;ac=null;noiseBuf=null;
+    if(previous)try{previous.close().catch(function(){});}catch(e){}
+  }
+  function ensureAudio(){
+    if(!soundOn || document.hidden || !running)return;
+    if(ac) { if(ac.state === 'suspended') ac.resume().catch(function(){}); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    try{
+      ac = new AC();
+      var len = Math.floor(ac.sampleRate * 0.4);
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }catch(e){ closeAudio(); }
+  }
+  function popSound(){
+    if(!soundOn) return;
+    ensureAudio(); if(!ac) return;
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(660, t);
+    o.frequency.exponentialRampToValueAtTime(110, t + 0.085);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.075, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + 0.13);
+  }
+  function tearSound(){
+    if(!soundOn) return;
+    ensureAudio(); if(!ac || !noiseBuf) return;
+    var t = ac.currentTime;
+    var s = ac.createBufferSource(); s.buffer = noiseBuf;
+    var f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.8;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    s.connect(f); f.connect(g); g.connect(ac.destination);
+    s.start(t); s.stop(t + 0.18);
+  }
+  function buzz(ms){
+    if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
+  }
+
+  /* ---------------- 粒子池 ---------------- */
+  var PMAX = 90, parts = [];
+  for(var pi = 0; pi < PMAX; pi++){
+    parts.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, r: 2, c: '#fff' });
+  }
+  function spawn(x, y, n, color, speed){
+    for(var i = 0; i < n; i++){
+      var p = null;
+      for(var j = 0; j < PMAX; j++){ if(!parts[j].on){ p = parts[j]; break; } }
+      if(!p) return;
+      var a = Math.random() * Math.PI * 2;
+      var sp = (speed || 2) * (0.4 + Math.random() * 0.9);
+      p.on = true;
+      p.x = x; p.y = y;
+      p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - 0.6;
+      p.life = 0; p.max = 380 + Math.random() * 340;
+      p.r = 1.2 + Math.random() * 2.4;
+      p.c = color;
+    }
+  }
+  function stepParticles(dt){
+    for(var i = 0; i < PMAX; i++){
+      var p = parts[i];
+      if(!p.on) continue;
+      p.life += dt * 1000;
+      if(p.life >= p.max){ p.on = false; continue; }
+      p.vy += 26 * dt;
+      p.vx *= 0.985; p.vy *= 0.985;
+      p.x += p.vx; p.y += p.vy;
+    }
+  }
+  function drawParticles(){
+    for(var i = 0; i < PMAX; i++){
+      var p = parts[i];
+      if(!p.on) continue;
+      var k = 1 - p.life / p.max;
+      ctx.globalAlpha = Math.max(0, k) * 0.9;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (0.4 + k * 0.8), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- 揉：软体面团 ---------------- */
+  var D = { cx: 0, cy: 0, R: 0, N: 72, ang: [], r: [], v: [], press: null };
+
+  function layoutDough(){
+    D.cx = W / 2;
+    D.cy = H * 0.44;
+    D.R = Math.max(60, Math.min(W * 0.33, H * 0.2));
+    D.ang.length = D.N;
+    D.r.length = D.N;
+    D.v.length = D.N;
+    for(var i = 0; i < D.N; i++){
+      D.ang[i] = i / D.N * Math.PI * 2;
+      D.r[i] = D.R;
+      D.v[i] = 0;
+    }
+    D.press = null;
+  }
+
+  function normAngle(a){
+    while(a > Math.PI) a -= Math.PI * 2;
+    while(a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function stepDough(dt){
+    var cx = D.cx, cy = D.cy, R = D.R, N = D.N;
+    var f = D.press;
+    var fAng = 0, fDist = R * 2, active = false;
+    if(f && f.active){
+      var dx = f.x - cx, dy = f.y - cy;
+      fAng = Math.atan2(dy, dx);
+      fDist = Math.sqrt(dx * dx + dy * dy);
+      active = fDist < R * 2.4;
+    }
+    var damp = Math.exp(-1.6 * dt);
+    var depth = Math.min(Math.max(0, R - fDist), R * 0.42);
+    for(var i = 0; i < N; i++){
+      var target = R;
+      if(active && depth > 0){
+        var da = Math.abs(normAngle(D.ang[i] - fAng));
+        var w = 1 - da / 0.85;
+        if(w > 0){
+          w = w * w * (3 - 2 * w);
+          target = R - depth * w;
+          // 被压下去的地方，两侧微微鼓起
+          var edge = 1 - Math.abs(da - 1.15) / 0.55;
+          if(edge > 0) target += depth * 0.14 * edge * edge;
+        }
+      }
+      D.v[i] += (target - D.r[i]) * 150 * dt;
+      D.v[i] *= damp;
+      D.r[i] += D.v[i] * dt;
+      if(D.r[i] > R * 1.22) D.r[i] = R * 1.22;
+      if(D.r[i] < R * 0.34) D.r[i] = R * 0.34;
+    }
+  }
+
+  function doughPoint(i){
+    var k = (i + D.N) % D.N;
+    return {
+      x: D.cx + Math.cos(D.ang[k]) * D.r[k],
+      y: D.cy + Math.sin(D.ang[k]) * D.r[k]
+    };
+  }
+
+  function doughPath(){
+    var N = D.N, a = doughPoint(0), b = doughPoint(1);
+    ctx.beginPath();
+    ctx.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
+    for(var i = 1; i <= N; i++){
+      var c = doughPoint(i), n = doughPoint(i + 1);
+      ctx.quadraticCurveTo(c.x, c.y, (c.x + n.x) / 2, (c.y + n.y) / 2);
+    }
+    ctx.closePath();
+  }
+
+  function drawDough(){
+    var cx = D.cx, cy = D.cy, R = D.R;
+
+    // 落在地上的影子
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + R * 1.18, R * 0.78, R * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 主体
+    ctx.save();
+    doughPath();
+    var g = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.42, R * 0.08, cx, cy + R * 0.1, R * 1.35);
+    g.addColorStop(0, COL.doughLight);
+    g.addColorStop(0.5, COL.doughMid);
+    g.addColorStop(1, COL.doughDark);
+    ctx.fillStyle = g;
+    ctx.shadowColor = 'rgba(0,0,0,.55)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    ctx.strokeStyle = COL.doughRim;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 高光
+    ctx.save();
+    doughPath();
+    ctx.clip();
+    var hx = cx - R * 0.3, hy = cy - R * 0.36;
+    var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, R * 0.55);
+    hg.addColorStop(0, 'rgba(255,255,255,.5)');
+    hg.addColorStop(0.45, 'rgba(255,255,255,.12)');
+    hg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2);
+
+    // 内阴影，做出体积
+    var vg = ctx.createRadialGradient(cx + R * 0.2, cy + R * 0.3, R * 0.2, cx, cy, R * 1.15);
+    vg.addColorStop(0, 'rgba(120,70,30,0)');
+    vg.addColorStop(1, 'rgba(110,62,26,.42)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2);
+    ctx.restore();
+  }
+
+  /* ---------------- 捏：气泡膜 ---------------- */
+  var B = { items: [], cell: 0, cols: 0, rows: 0, refillAt: 0 };
+
+  function layoutBubbles(){
+    var top = 104, bottom = H - 132;
+    var areaW = W - 44, areaH = Math.max(120, bottom - top);
+    var cell = Math.min(areaW / 5.4, areaH / 7.6, 68);
+    var cols = Math.max(3, Math.floor(areaW / cell));
+    var rows = Math.max(3, Math.floor(areaH / cell));
+    cell = Math.min(areaW / cols, areaH / rows);
+    var ox = (W - cols * cell) / 2 + cell / 2;
+    var oy = top + (areaH - rows * cell) / 2 + cell / 2;
+    B.cell = cell; B.cols = cols; B.rows = rows;
+    B.items = [];
+    for(var r = 0; r < rows; r++){
+      for(var c = 0; c < cols; c++){
+        B.items.push({
+          x: ox + c * cell,
+          y: oy + r * cell,
+          rad: cell * 0.36,
+          popped: false,
+          age: 0,
+          enter: 1,
+          delay: (r * cols + c) * 14
+        });
+      }
+    }
+    B.refillAt = 0;
+  }
+
+  function popAt(x, y){
+    if(B.refillAt) return;
+    var best = null, bestD = 1e9;
+    for(var i = 0; i < B.items.length; i++){
+      var b = B.items[i];
+      if(b.popped || b.enter < 0.6) continue;
+      var d = Math.hypot(b.x - x, b.y - y);
+      if(d < b.rad * 1.25 && d < bestD){ bestD = d; best = b; }
+    }
+    if(!best) return;
+    best.popped = true;
+    best.age = 0;
+    spawn(best.x, best.y, 7, 'rgba(210,238,255,.95)', 2.6);
+    popSound();
+    buzz(9);
+    var all = true;
+    for(var j = 0; j < B.items.length; j++){ if(!B.items[j].popped){ all = false; break; } }
+    if(all) B.refillAt = performance.now() + 820;
+  }
+
+  function refillBubbles(){
+    B.refillAt = 0;
+    for(var i = 0; i < B.items.length; i++){
+      var b = B.items[i];
+      b.popped = false;
+      b.age = 0;
+      b.enter = 0;
+    }
+  }
+
+  function drawBubbles(dt, now){
+    if(B.refillAt && now >= B.refillAt) refillBubbles();
+
+    for(var i = 0; i < B.items.length; i++){
+      var b = B.items[i];
+      if(b.enter < 1){
+        b.enter = Math.min(1, b.enter + dt * 4.2);
+      }
+      var s = 0.55 + b.enter * 0.45;
+      var dx = b.x, dy = b.y, R = b.rad * s;
+
+      // 底座阴影
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.beginPath();
+      ctx.ellipse(dx, dy + R * 0.42, R * 0.95, R * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if(!b.popped){
+        var g = ctx.createRadialGradient(dx - R * 0.35, dy - R * 0.42, R * 0.06, dx, dy, R * 1.15);
+        g.addColorStop(0, 'rgba(238,250,255,.95)');
+        g.addColorStop(0.4, 'rgba(178,214,232,.82)');
+        g.addColorStop(1, 'rgba(92,132,152,.72)');
+        ctx.beginPath();
+        ctx.arc(dx, dy, R, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(dx - R * 0.32, dy - R * 0.36, R * 0.26, R * 0.16, -0.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.fill();
+      }else{
+        // 塌陷的坑
+        var cg = ctx.createRadialGradient(dx, dy, R * 0.1, dx, dy, R * 1.05);
+        cg.addColorStop(0, 'rgba(24,32,38,.9)');
+        cg.addColorStop(0.7, 'rgba(52,70,80,.75)');
+        cg.addColorStop(1, 'rgba(120,150,164,.35)');
+        ctx.beginPath();
+        ctx.arc(dx, dy, R * 0.95, 0, Math.PI * 2);
+        ctx.fillStyle = cg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(180,210,225,.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        b.age += dt * 1000;
+        if(b.age < 420){
+          var t = b.age / 420;
+          ctx.beginPath();
+          ctx.arc(dx, dy, R * (0.9 + t * 1.5), 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(200,232,248,' + (0.55 * (1 - t)).toFixed(3) + ')';
+          ctx.lineWidth = 2 * (1 - t) + 0.4;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  /* ---------------- 撕：纸张 ---------------- */
+  var P = { cv: null, cx2: null, rect: { x: 0, y: 0, w: 0, h: 0 }, down: false, last: null };
+
+  function layoutPaper(rebuild){
+    var top = 100, bottom = H - 128;
+    P.rect = {
+      x: 24, y: top,
+      w: W - 48,
+      h: Math.max(140, bottom - top)
+    };
+    if(!P.cv || rebuild) buildPaper();
+  }
+
+  function buildPaper(){
+    if(!P.cv){
+      P.cv = document.createElement('canvas');
+      P.cx2 = P.cv.getContext('2d');
+    }
+    P.cv.width = Math.round(W * DPR);
+    P.cv.height = Math.round(H * DPR);
+    var c = P.cx2;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+
+    var r = P.rect;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.6)';
+    c.shadowBlur = 22;
+    c.shadowOffsetY = 10;
+    c.fillStyle = COL.paper;
+    roundRect(c, r.x, r.y, r.w, r.h, 8);
+    c.fill();
+    c.restore();
+
+    c.save();
+    roundRect(c, r.x, r.y, r.w, r.h, 8);
+    c.clip();
+    // 纸纤维
+    for(var i = 0; i < 90; i++){
+      var x = r.x + Math.random() * r.w;
+      var y = r.y + Math.random() * r.h;
+      var len = 6 + Math.random() * 26;
+      c.strokeStyle = 'rgba(120,104,84,' + (0.03 + Math.random() * 0.05).toFixed(3) + ')';
+      c.lineWidth = 0.7;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + len, y + (Math.random() - 0.5) * 4);
+      c.stroke();
+    }
+    // 边缘暗角
+    var eg = c.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+    eg.addColorStop(0, 'rgba(120,100,80,.12)');
+    eg.addColorStop(0.15, 'rgba(120,100,80,0)');
+    eg.addColorStop(0.9, 'rgba(120,100,80,0)');
+    eg.addColorStop(1, 'rgba(120,100,80,.14)');
+    c.fillStyle = eg;
+    c.fillRect(r.x, r.y, r.w, r.h);
+    c.restore();
+  }
+
+  function roundRect(c, x, y, w, h, rad){
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function tearTo(x, y){
+    if(!P.cx2) return;
+    var c = P.cx2;
+    var last = P.last || { x: x, y: y };
+    var nx = -(y - last.y), ny = (x - last.x);
+    var nlen = Math.hypot(nx, ny) || 1;
+    nx /= nlen; ny /= nlen;
+
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.lineCap = 'butt';
+    c.lineJoin = 'round';
+
+    // 纸不是切开的，是撕开的：带锯齿、宽度不匀
+    c.beginPath();
+    c.lineWidth = 8.5;
+    c.moveTo(last.x, last.y);
+    var steps = 5;
+    for(var i = 1; i <= steps; i++){
+      var t = i / steps;
+      var mx = last.x + (x - last.x) * t;
+      var my = last.y + (y - last.y) * t;
+      var off = (Math.random() - 0.5) * 4.2;
+      c.lineTo(mx + nx * off, my + ny * off);
+      if(i < steps){
+        var side = (Math.random() - 0.5) * 2.6;
+        c.lineTo(mx + nx * (off + 3.6) + (x - last.x) * 0.04 * side,
+                 my + ny * (off + 3.6) + (y - last.y) * 0.04 * side);
+      }
+    }
+    c.stroke();
+
+    // 边缘咬掉几口，看起来才是撕的
+    for(var k = 0; k < 3; k++){
+      var tt = Math.random();
+      var px = last.x + (x - last.x) * tt;
+      var py = last.y + (y - last.y) * tt;
+      var len = 2 + Math.random() * 4.5;
+      var sgn = Math.random() < 0.5 ? -1 : 1;
+      c.beginPath();
+      c.lineWidth = 1.7;
+      c.moveTo(px, py);
+      c.lineTo(px + nx * sgn * len, py + ny * sgn * len);
+      c.stroke();
+    }
+
+    // 撕口边缘的纸纤维，只画在还存在的纸上
+    c.globalCompositeOperation = 'source-atop';
+    c.beginPath();
+    c.lineWidth = 1.3;
+    c.strokeStyle = 'rgba(255,252,244,.85)';
+    c.moveTo(last.x, last.y);
+    c.lineTo(x, y);
+    c.stroke();
+
+    // 撕口两侧的阴影，让纸看起来有厚度
+    c.strokeStyle = 'rgba(84,68,52,.16)';
+    c.lineWidth = 5;
+    for(var s = -1; s <= 1; s += 2){
+      c.beginPath();
+      c.moveTo(last.x + nx * 3 * s, last.y + ny * 3 * s);
+      c.lineTo(x + nx * 3 * s, y + ny * 3 * s);
+      c.stroke();
+    }
+    c.restore();
+
+    var d = Math.hypot(x - last.x, y - last.y);
+    if(d > 1.2){
+      spawn(x, y, d > 12 ? 3 : 1, 'rgba(246,240,228,.95)', 1.1 + Math.random());
+      if(Math.random() < 0.22) tearSound();
+      buzz(5);
+    }
+    P.last = { x: x, y: y };
+  }
+
+  function drawPaper(){
+    var r = P.rect;
+    // 纸下面的桌面：撕开的地方不是黑洞
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, r.x, r.y, r.w, r.h, 8);
+    var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#3b3027');
+    g.addColorStop(0.5, '#2f2620');
+    g.addColorStop(1, '#241d18');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+
+    if(P.cv) ctx.drawImage(P.cv, 0, 0, W, H);
+  }
+
+  /* ---------------- 指针 ---------------- */
+  var pointers = new Map();
+
+  function toLocal(e){
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function hideHint(){
+    if(hinted) return;
+    hinted = true;
+    hintEl.classList.add('gone');
+  }
+
+  canvas.addEventListener('pointerdown', function(e){
+    ensureAudio();
+    hideHint();
+    var p = toLocal(e);
+    pointers.set(e.pointerId, { x: p.x, y: p.y });
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    if(mat === 'dough'){
+      D.press = { x: p.x, y: p.y, active: true };
+      spawn(p.x, p.y, 4, 'rgba(255,226,196,.9)', 1.6);
+      buzz(6);
+    }else if(mat === 'bubble'){
+      popAt(p.x, p.y);
+    }else{
+      P.down = true;
+      P.last = { x: p.x, y: p.y };
+      tearTo(p.x, p.y);
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', function(e){
+    var prev = pointers.get(e.pointerId);
+    if(!prev) return;
+    var p = toLocal(e);
+    var dx = p.x - prev.x, dy = p.y - prev.y;
+    var speed = Math.hypot(dx, dy);
+    prev.x = p.x; prev.y = p.y;
+
+    if(mat === 'dough'){
+      D.press = { x: p.x, y: p.y, active: true };
+      if(speed > 14 && Math.random() < 0.4){
+        spawn(p.x + (Math.random() - 0.5) * 20, p.y + (Math.random() - 0.5) * 20, 1, 'rgba(255,214,180,.85)', 1.2);
+        if(Math.random() < 0.25) buzz(4);
+      }
+    }else if(mat === 'bubble'){
+      popAt(p.x, p.y);
+    }else if(P.down){
+      tearTo(p.x, p.y);
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  function endPointer(e){
+    try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch(err){}
+    pointers.delete(e.pointerId);
+    if(mat === 'dough' && pointers.size === 0) D.press = null;
+    if(mat === 'paper' && pointers.size === 0){ P.down = false; P.last = null; }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture',endPointer);
+  canvas.addEventListener('pointerleave', function(e){
+    if(e.pointerType === 'mouse') endPointer(e);
+  });
+
+  /* ---------------- 主循环 ---------------- */
+  var lastT = 0;
+  var raf=0,running=false,orientationTimer=0;
+  function clearPointers(){
+    var ids=Array.from(pointers.keys());pointers.clear();
+    ids.forEach(function(id){try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch(e){}});
+    P.down=false;P.last=null;D.press=null;
+  }
+  function pause(){
+    running=false;if(raf)cancelAnimationFrame(raf);raf=0;lastT=0;
+    clearTimeout(orientationTimer);orientationTimer=0;clearPointers();closeAudio();
+    if(navigator.vibrate)try{navigator.vibrate(0);}catch(e){}
+  }
+  function resume(){if(running||document.hidden)return;running=true;lastT=0;raf=requestAnimationFrame(frame);}
+  function frame(t){
+    raf=0;if(!running||document.hidden){pause();return;}
+    if(!lastT) lastT = t;
+    var dt = Math.min(0.05, (t - lastT) / 1000);
+    lastT = t;
+
+    clear();
+    if(mat === 'dough'){
+      stepDough(dt);
+      drawDough();
+    }else if(mat === 'bubble'){
+      drawBubbles(dt, t);
+    }else{
+      drawPaper();
+    }
+    stepParticles(dt);
+    drawParticles();
+    raf=requestAnimationFrame(frame);
+  }
+
+  /* ---------------- UI ---------------- */
+  var HINTS = {
+    dough: '按住揉两下，用力也没关系',
+    bubble: '点一下，或者一路按过去',
+    paper: '按住拖动，把纸撕开'
+  };
+
+  function setMat(next){
+    clearPointers();
+    mat = next;
+    hintEl.textContent = HINTS[mat] || '';
+    hintEl.classList.remove('gone');
+    hinted = false;
+    P.down = false; P.last = null;
+    D.press = null;
+    if(mat === 'paper' && !P.cv) buildPaper();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mat'), function(btn){
+    btn.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.mat'), function(b){ b.classList.remove('on'); });
+      btn.classList.add('on');
+      setMat(btn.getAttribute('data-mat'));
+    });
+  });
+
+  document.getElementById('btnSound').addEventListener('click', function(){
+    soundOn = !soundOn;
+    this.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    this.textContent = soundOn ? '🔈' : '🔇';
+    if(soundOn){ ensureAudio(); popSound(); }
+    else closeAudio();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function(){
+    clearPointers();
+    if(mat === 'dough') layoutDough();
+    else if(mat === 'bubble'){ B.refillAt = 0; refillBubbles(); }
+    else buildPaper();
+    buzz(8);
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ clearTimeout(orientationTimer);orientationTimer=setTimeout(resize,120); });
+  window.addEventListener('pagehide',pause);
+  window.addEventListener('pageshow',resume);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)pause();else resume();});
+  document.getElementById('backTools').addEventListener('click',pause);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){pause();location.assign('../');}});
+
+  resize();
+  resume();
+})();
+</script>
+</body>
+</html>
