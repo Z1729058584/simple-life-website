@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="../storage-safety.js"></script>
+<script src="../breath-voice.js"></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0f0a07" />
@@ -264,6 +265,7 @@
     <div class="breath-label" id="breathLabel">准备</div>
   </div>
   <button class="sound-mini" id="soundMini" aria-pressed="false" aria-label="白噪音开关">♪</button>
+  <button id="breathVoice" style="position:fixed;top:65px;right:16px;z-index:30;min-height:44px" aria-pressed="false">语音提示：关</button>
   <div class="mid" id="mid" hidden>
     <p>现在焦虑几分？</p>
     <div class="mid-chips" id="midChips"></div>
@@ -448,6 +450,7 @@
 
   /* ---------- 训练 ---------- */
   function startSession() {
+    breathVoice.start();
     state.pre = Number($('#preRange').value) || 0;
     var s = {
       planned: state.planned,
@@ -488,6 +491,7 @@
       $('#ring').style.transform = 'scale(' + scale.toFixed(3) + ')';
     }
     $('#breathLabel').textContent = label;
+    breathVoice.phase(ph < INHALE ? '吸气' : '呼气');
   }
 
   function tick(now) {
@@ -525,6 +529,7 @@
   }
 
   function finish(exited) {
+    breathVoice.stop();
     var s = state.session;
     if (!s || s.ended) return;
     s.ended = true;
@@ -856,6 +861,7 @@
   });
 
   /* ---------- 初始化 ---------- */
+  var breathVoice = window.createBreathVoice($('#breathVoice'));
   loadSettings();
   renderChips();
   $('#preRange').value = String(state.pre);

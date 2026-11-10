@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="../storage-safety.js"></script>
+<script src="../breath-voice.js"></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0a1014" />
@@ -310,6 +311,7 @@
   <div class="sos-foot">
     <div class="chips" id="sosDurChips" role="group" aria-label="倒计时时长"></div>
     <button class="ghost" id="btnSosStop">提前结束</button>
+    <button class="ghost" id="breathVoice" aria-pressed="false">语音提示：关</button>
   </div>
 </section>
 
@@ -649,6 +651,7 @@
 
   function startSos(){
     stopSos();
+    breathVoice.start();
     buildSosDurs();
     buildDots();
     SOS.running = true;
@@ -663,6 +666,7 @@
   }
 
   function stopSos(){
+    breathVoice.stop();
     SOS.running = false;
     if(SOS.raf) cancelAnimationFrame(SOS.raf);
     SOS.raf = 0;
@@ -695,6 +699,7 @@
     if(phase !== SOS.phase){
       SOS.phase = phase;
       $('#sosBreath').textContent = label;
+      breathVoice.phase(label);
       vibrate(phase === 0 ? 20 : 12);
     }
 
@@ -1025,6 +1030,7 @@
   });
 
   document.addEventListener('visibilitychange', function(){
+    if(document.hidden){stopSos();return;}
     if(document.hidden) return;
     if(SOS.running) sosTick();
     if(DLY.running) delayTick();
@@ -1033,6 +1039,7 @@
   window.addEventListener('pagehide', function(){ stopSos(); DLY.running = false; });
 
   /* ---------------- 启动 ---------------- */
+  var breathVoice = window.createBreathVoice($('#breathVoice'));
   load();
   if(!storageOK) showStorageWarn();
   renderHome();
