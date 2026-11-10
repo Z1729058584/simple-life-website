@@ -145,6 +145,11 @@
     ctx.fillRect(0, 0, W, H);
   }
 
+  function syncCanvas(){
+    var cw=canvas.clientWidth,ch=canvas.clientHeight;
+    if(cw && ch && (Math.abs(cw-W)>=1 || Math.abs(ch-H)>=1)) resize();
+  }
+
   /* ---------------- 声音 ---------------- */
   var ac = null, noiseBuf = null;
   function closeAudio(){
@@ -190,6 +195,27 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
     s.connect(f); f.connect(g); g.connect(ac.destination);
     s.start(t); s.stop(t + 0.18);
+  }
+  function squishSound(vol){
+    if(!soundOn)return;
+    ensureAudio();if(!ac)return;
+    var t=ac.currentTime,v=vol===undefined?1:vol;
+    var o=ac.createOscillator(),og=ac.createGain();
+    o.type='triangle';
+    o.frequency.setValueAtTime(190,t);
+    o.frequency.exponentialRampToValueAtTime(72,t+0.13);
+    og.gain.setValueAtTime(0.0001,t);
+    og.gain.exponentialRampToValueAtTime(0.06*v,t+0.018);
+    og.gain.exponentialRampToValueAtTime(0.0001,t+0.15);
+    o.connect(og);og.connect(ac.destination);o.start(t);o.stop(t+0.17);
+    if(noiseBuf){
+      var s=ac.createBufferSource();s.buffer=noiseBuf;
+      var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=760;lp.Q.value=0.7;
+      var g=ac.createGain();g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.045*v,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+      s.connect(lp);lp.connect(g);g.connect(ac.destination);s.start(t);s.stop(t+0.14);
+    }
   }
   function buzz(ms){
     if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
@@ -658,10 +684,12 @@
 
   /* ---------------- 指针 ---------------- */
   var pointers = new Map();
+  var lastSquish=0;
 
   function toLocal(e){
+    syncCanvas();
     var r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX-r.left)*W/(r.width||W), y: (e.clientY-r.top)*H/(r.height||H) };
   }
 
   function hideHint(){
@@ -679,6 +707,7 @@
     if(mat === 'dough'){
       D.press = { x: p.x, y: p.y, active: true };
       spawn(p.x, p.y, 4, 'rgba(255,226,196,.9)', 1.6);
+      lastSquish=performance.now();squishSound(1);
       buzz(6);
     }else if(mat === 'bubble'){
       popAt(p.x, p.y);
@@ -691,6 +720,7 @@
   }, { passive: false });
 
   canvas.addEventListener('pointermove', function(e){
+    syncCanvas();
     var prev = pointers.get(e.pointerId);
     if(!prev) return;
     var p = toLocal(e);
@@ -700,6 +730,9 @@
 
     if(mat === 'dough'){
       D.press = { x: p.x, y: p.y, active: true };
+      if(speed>10 && performance.now()-lastSquish>150){
+        lastSquish=performance.now();squishSound(0.4+Math.min(0.45,speed/140));
+      }
       if(speed > 14 && Math.random() < 0.4){
         spawn(p.x + (Math.random() - 0.5) * 20, p.y + (Math.random() - 0.5) * 20, 1, 'rgba(255,214,180,.85)', 1.2);
         if(Math.random() < 0.25) buzz(4);
@@ -744,6 +777,7 @@
     if(!lastT) lastT = t;
     var dt = Math.min(0.05, (t - lastT) / 1000);
     lastT = t;
+    syncCanvas();
 
     clear();
     if(mat === 'dough'){
@@ -802,6 +836,10 @@
   });
 
   window.addEventListener('resize', resize);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',syncCanvas);
+    window.visualViewport.addEventListener('scroll',syncCanvas);
+  }
   window.addEventListener('orientationchange', function(){ clearTimeout(orientationTimer);orientationTimer=setTimeout(resize,120); });
   window.addEventListener('pagehide',pause);
   window.addEventListener('pageshow',resume);

@@ -10,7 +10,9 @@ function harness(){
  function node(){return {style:{},events:{},clientWidth:320,clientHeight:640,classList:{add(){},remove(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(k,v){this[k]=v;},getAttribute(){return this.mat;},getBoundingClientRect(){return {left:0,top:0};},getContext(){return graphics;},setPointerCapture(i){captures.add(i);},hasPointerCapture(i){return captures.has(i);},releasePointerCapture(i){captures.delete(i);}};}
  const mats=['dough','bubble','paper'].map(mat=>Object.assign(node(),{mat}));
  const document={hidden:false,getElementById(k){if(!nodes.has(k))nodes.set(k,node());return nodes.get(k);},querySelectorAll(){return mats;},createElement:node,addEventListener(k,v){events[k]=v;}};
- class Audio{constructor(){calls.created++;this.sampleRate=100;this.state='running';}createBuffer(){return {getChannelData(){return new Float32Array(40);}};}close(){calls.closed++;return Promise.resolve();}}
+ const param={setValueAtTime(){},exponentialRampToValueAtTime(){}};
+ const audioNode=()=>({frequency:param,gain:param,Q:{},connect(){},start(){},stop(){}});
+ class Audio{constructor(){calls.created++;this.sampleRate=100;this.state='running';this.currentTime=0;}createOscillator(){return audioNode();}createGain(){return audioNode();}createBufferSource(){return audioNode();}createBiquadFilter(){return audioNode();}createBuffer(){return {getChannelData(){return new Float32Array(40);}};}close(){calls.closed++;return Promise.resolve();}}
  const context=vm.createContext({document,window:{devicePixelRatio:1,innerWidth:320,innerHeight:640,AudioContext:Audio,addEventListener(k,v){windowEvents[k]=v;}},navigator:{vibrate(v){calls.vibrations.push(v);}},location:{assign(v){calls.destination=v;}},requestAnimationFrame(fn){frames.set(++id,fn);return id;},cancelAnimationFrame(i){frames.delete(i);},setTimeout,clearTimeout,performance:{now:()=>100},Map,Math,Float32Array});
  vm.runInContext(script,context);return {nodes,events,windowEvents,frames,captures,calls,document,mats};
 }
