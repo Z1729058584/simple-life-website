@@ -11,7 +11,7 @@
     "PET_RELEASE_BYTES": 182497102,
     "PET_RELEASE_SHA256": "ef804d0f48f0f82a4c548824ded5e714261f26f8224e3cdd46a9027277b35e40",
     "PET_DOWNLOAD_FILE": "/opt/simple-life/downloads/XiaoQiangPet-Setup-2.19.28.exe",
-    "PET_RELEASE_NOTES": "2.19.28未签名候选；内置.NET10.0.15；皮肤选择保存修复、五入口隐藏、安装目录可选择；清理默认不勾选、更新保留数据；原本地小电视不含在线片单；NOT_ACCEPTED运行验收待完成。",
+    "PET_RELEASE_NOTES": "2.19.28：修复退出后皮肤选择无法保留的问题，精简部分操作入口，支持选择安装目录。清理旧数据默认不勾选，覆盖更新保留数据。保留本地小电视。安装包未签名。",
     "PET_WEBSITE_RELEASE_FILE_NAME": "XiaoQiangPet-Setup-2.19.28.zip",
     "PET_WEBSITE_RELEASE_BYTES": 182025990,
     "PET_WEBSITE_RELEASE_SHA256": "72c2a40d348378807bcbe0e08c2f8a087e6086600e0f1353575c5048665de0eb",
@@ -27,5 +27,12 @@
   "innerExeMatchesExternalExe": true,
   "clientRuntimeAcceptance": "NOT_RUN",
   "installationAcceptance": "NOT_RUN",
-  "previousVersionEvidenceTransferred": false
+  "previousVersionEvidenceTransferred": false,
+  "releaseNotesAreDraftOnly": true,
+  "remoteMainReadOnlyVerified": {
+    "date": "2026-11-19",
+    "revision": "c5bb6799b3c09e471f48e04d5d5b16dec411ed23",
+    "privateRepository": true,
+    "reviewBranchExists": false
+  }
 }
