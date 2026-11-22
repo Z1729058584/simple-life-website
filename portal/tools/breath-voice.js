@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   window.createBreathVoice = function (button) {
-    var synth = window.speechSynthesis, enabled = false, active = false, last = '';
+    // No persisted voice preference exists in this version; a manual toggle remains
+    // effective for this page session, including stop/start of a practice.
+    var synth = window.speechSynthesis, enabled = true, active = false, last = '';
     function cancel() { if (synth) try { synth.cancel(); } catch (_) {} }
     function localVoice() {
       if (!synth) return null;
