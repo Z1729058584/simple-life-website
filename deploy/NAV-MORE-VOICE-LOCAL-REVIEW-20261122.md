@@ -22,4 +22,8 @@ node --test deploy/testing/common-nav.test.mjs deploy/testing/breath-voice.test.
 
 本会话实际尝试浏览器连接，返回No browser is available，发现列表为空，无法复测真实坐标，未换不相关工具绕过。新CSS仅完成静态检查与既有28项回归；不宣称已修复验收。请协调在现有http://127.0.0.1:55829/分别复测六页320/390/1280宽度，展开后面板及链接left>=0、right<=innerWidth，无横向新增滚动；关闭后导航布局与页面返回正常。新提交待此真实复测后才可接受。
 
+### 展开菜单裁切修正（0a1dac6后）
+
+协调真实18组复测：0a1dac6首页和桌面通过，其余五页手机端面板虽位于视口内，但被nav的overflow-x:auto裁切，elementFromPoint命中main。协调在320px六页临时覆盖展开nav的overflow:visible后，中心命中全部通过。本次将同一条件选择器body header nav:has(.nav-more[open])落入已有<=760px规则：实际redesign.css的overflow-x:auto及common-nav窄屏断点均为760px（临时验证用800px），按源断点对齐。只在展开时覆盖两轴overflow，关闭后自动恢复旧滚动；无important，不改JS/语音或桌面布局。网站侧28项回归及diff检查通过，真实18组和跳转仍待协调对新提交复测，不能把临时注入结果当已提交CSS全部验收。
+
 只涉及六公共HTML、新公共菜单CSS/JS、呼吸语音JS/两按钮、对应测试与本说明。版本28/双包下载meta与发布guard不改；后端、支付、AI、积分、密码SMTP、desktop源码/包及媒体不改。具体本地提交由交付结论给出，工作树应干净。协调审后如需GitHub推送或阿里云部署，按新具体候选分别确认；本轮不执行远端操作。

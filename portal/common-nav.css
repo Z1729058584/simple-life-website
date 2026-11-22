@@ -13,4 +13,5 @@ header nav .nav-more-links a:hover,header nav .nav-more-links a:focus-visible{ba
   body header nav{position:relative;flex-basis:100%;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
   header nav .nav-more{position:static}
   header nav .nav-more-links{left:0;right:0;top:100%;min-width:0;max-width:100%;box-sizing:border-box}
+  body header nav:has(.nav-more[open]){overflow:visible}
 }
