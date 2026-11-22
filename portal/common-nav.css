@@ -8,3 +8,9 @@ header nav .nav-more summary:focus-visible{outline:3px solid #ce9151;outline-off
 header nav .nav-more-links{position:absolute;z-index:30;right:0;top:100%;min-width:150px;max-width:calc(100vw - 32px);padding:8px;background:#fbfdfc;border:1px solid #dbe8dc;border-radius:8px;box-shadow:0 8px 24px #244a3620;white-space:normal}
 header nav .nav-more-links a{display:block;min-height:44px;padding:10px 12px;box-sizing:border-box;font:inherit;color:inherit;text-decoration:none}
 header nav .nav-more-links a:hover,header nav .nav-more-links a:focus-visible{background:#eaf1eb;border-radius:4px}
+@media(max-width:760px){
+  header{flex-wrap:wrap}
+  body header nav{position:relative;flex-basis:100%;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+  header nav .nav-more{position:static}
+  header nav .nav-more-links{left:0;right:0;top:100%;min-width:0;max-width:100%;box-sizing:border-box}
+}
