@@ -1,0 +1,10 @@
+{
+  "runtimeCommit": "34eaabf455f3fc0a729324370afd19d6b658f691",
+  "evidenceSource": "Coordinator reports independent local Playwright measurements; this chat did not independently capture browser observations",
+  "publication": "NOT_PUSHED_NOT_DEPLOYED",
+  "navigation": {"pageCount": 6, "viewportWidths": [320, 390, 1280], "casesPassed": 18, "includesKeyboardAndHitTesting": true},
+  "breathingTools": {"count": 2, "actualMediaPlayStateAndProgressPassed": true, "initialSilencePassed": true, "muteStopsPassed": true, "reenableResumesPassed": true, "humanListeningVerified": false},
+  "desktopDough": {"dragPassed": true, "retainsShapeAfterRelease": true, "initialOutlineWidth": 304, "stretchedOutlineWidthApproximate": 405, "resetImmediateOutlineWidth": 304, "laterFrameOutlineWidth": 304, "resetPassed": true},
+  "multiPointer": {"vmTwoPointerSimulationPassed": true, "actualBrowserMultiTouchVerified": false, "hardwareTouchVerified": false},
+  "screenshotOrVideoProducedByThisChat": false
+}
