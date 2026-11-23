@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="../storage-safety.js"></script>
 <script src="../breath-voice.js"></script>
@@ -450,7 +450,6 @@
 
   /* ---------- 训练 ---------- */
   function startSession() {
-    breathVoice.start();
     state.pre = Number($('#preRange').value) || 0;
     var s = {
       planned: state.planned,
@@ -477,6 +476,7 @@
     showScreen('train');
     acquireWakeLock();
     if (state.sound) startAudio();
+    breathVoice.start();
     s.raf = requestAnimationFrame(tick);
   }
 
@@ -861,7 +861,10 @@
   });
 
   /* ---------- 初始化 ---------- */
-  var breathVoice = window.createBreathVoice($('#breathVoice'));
+  var breathVoice = window.createBreathVoice($('#breathVoice'),function(){
+    var s=state.session;
+    return s && ((performance.now()-s.startAt)/1000)%10>=4?'呼气':'吸气';
+  });
   loadSettings();
   renderChips();
   $('#preRange').value = String(state.pre);

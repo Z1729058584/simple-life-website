@@ -1,44 +1,44 @@
-/* Fixed phrases only. Never selects remote synthesis voices or accepts user text. */
+/* Fixed same-origin phrases; no microphone, user text or external synthesis. */
 (function () {
   'use strict';
-  window.createBreathVoice = function (button) {
-    // No persisted voice preference exists in this version; a manual toggle remains
-    // effective for this page session, including stop/start of a practice.
-    var synth = window.speechSynthesis, enabled = true, active = false, last = '';
-    function cancel() { if (synth) try { synth.cancel(); } catch (_) {} }
-    function localVoice() {
-      if (!synth) return null;
-      return synth.getVoices().find(function (v) { return v.localService === true && /^zh([_-]|$)/i.test(v.lang); });
+  window.createBreathVoice = function (button, getPhase) {
+    var enabled=true, active=false, current='吸气', last='', generation=0, failed=false;
+    var clips={};
+    if(window.Audio) ['吸气','呼气'].forEach(function (phase,i) {
+      var audio=new window.Audio();audio.preload='none';
+      audio.src='/tools/audio/'+(i?'exhale':'inhale')+'.wav';clips[phase]=audio;
+    });
+    function cancel() {
+      generation++;
+      Object.keys(clips).forEach(function (key) { clips[key].pause();try{clips[key].currentTime=0;}catch(_){} });
     }
     function label() {
-      button.textContent = enabled ? '语音提示：开' : '语音提示：关';
-      button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-      button.title = '仅使用本机中文语音；不可用时保留文字提示';
+      button.textContent=!enabled?'语音提示：关':failed?'语音未播放 · 关后重开重试':'语音提示：开';
+      button.setAttribute('aria-pressed',enabled?'true':'false');
+      button.title='固定本地吸气、呼气音频；开始练习后播放，可随时关闭';
     }
-    button.addEventListener('click', function () {
-      enabled = !enabled; cancel(); last = ''; label();
-      if (enabled && !localVoice()) button.textContent = '无本机中文语音 · 文字提示';
+    function phase(value, force) {
+      if(value!=='吸气'&&value!=='呼气')return;
+      current=value;
+      if(!active||!enabled||document.hidden)return;
+      if(!force&&last===value)return;
+      cancel();last=value;failed=false;
+      var audio=clips[value],token=generation;
+      if(!audio){failed=true;label();return;}
+      try {
+        var pending=audio.play();
+        if(pending&&pending.catch)pending.catch(function(){if(token===generation){failed=true;label();}});
+      } catch(_){failed=true;}
+      label();
+    }
+    button.addEventListener('click',function(){
+      enabled=!enabled;cancel();last='';failed=false;label();
+      if(enabled&&active)phase(getPhase?getPhase():current,true);
     });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
-    window.addEventListener('pagehide', stop);
-    function stop() { active = false; last = ''; cancel(); }
+    function stop(){active=false;last='';cancel();}
+    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();});
+    window.addEventListener('pagehide',stop);
     label();
-    return {
-      start: function () { cancel(); active = true; last = ''; },
-      stop: stop,
-      phase: function (phase) {
-        if (phase !== '吸气' && phase !== '呼气') return;
-        if (phase === last) return;
-        last = phase; cancel();
-        if (!enabled || !active || document.hidden) return;
-        var voice = localVoice();
-        if (!voice || !window.SpeechSynthesisUtterance) return;
-        try {
-          var utterance = new window.SpeechSynthesisUtterance(phase);
-          utterance.voice = voice; utterance.lang = voice.lang; utterance.rate = 1;
-          synth.speak(utterance);
-        } catch (_) { cancel(); }
-      }
-    };
+    return {start:function(){cancel();active=true;last='';phase('吸气',true);},stop:stop,phase:phase};
   };
 })();

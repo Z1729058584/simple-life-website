@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="../storage-safety.js"></script>
 <script src="../breath-voice.js"></script>
@@ -651,7 +651,6 @@
 
   function startSos(){
     stopSos();
-    breathVoice.start();
     buildSosDurs();
     buildDots();
     SOS.running = true;
@@ -662,6 +661,7 @@
     $('#sosClock').textContent = fmtClock(SOS.dur);
     $('#sosBar').style.transform = 'scaleX(1)';
     showScreen('sos');
+    breathVoice.start();
     SOS.raf = requestAnimationFrame(sosTick);
   }
 
@@ -1039,7 +1039,9 @@
   window.addEventListener('pagehide', function(){ stopSos(); DLY.running = false; });
 
   /* ---------------- 启动 ---------------- */
-  var breathVoice = window.createBreathVoice($('#breathVoice'));
+  var breathVoice = window.createBreathVoice($('#breathVoice'),function(){
+    return (Date.now()-SOS.startAt)%10000>=4000?'呼气':'吸气';
+  });
   load();
   if(!storageOK) showStorageWarn();
   renderHome();
