@@ -1,16 +1,22 @@
 header nav{flex-wrap:wrap;row-gap:8px}
+body header nav{gap:6px;align-items:center;font-weight:600}
+body header nav>a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:12px;white-space:normal;text-align:center}
+body header nav>a:hover{background:#edf3ed;text-decoration:none}
 header nav .nav-more{position:relative;align-self:center;color:inherit}
-header nav .nav-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;list-style:none;font:inherit}
+header nav .nav-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;list-style:none;font:inherit;border:1px solid #d4e3d7;border-radius:14px;background:#edf4ee;color:#355a43;box-sizing:border-box}
 header nav .nav-more summary::-webkit-details-marker{display:none}
-header nav .nav-more summary::after{content:'⌄';font-size:14px}
-header nav .nav-more[open] summary::after{content:'⌃'}
+header nav .nav-more summary::after{content:'';width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin-top:-4px}
+header nav .nav-more[open] summary::after{transform:rotate(225deg);margin-top:4px}
+header nav .nav-more[open] summary{background:#dfece1;border-color:#96b69e}
 header nav .nav-more summary:focus-visible{outline:3px solid #ce9151;outline-offset:3px;border-radius:4px}
-header nav .nav-more-links{position:absolute;z-index:30;right:0;top:100%;min-width:150px;max-width:calc(100vw - 32px);padding:8px;background:#fbfdfc;border:1px solid #dbe8dc;border-radius:8px;box-shadow:0 8px 24px #244a3620;white-space:normal}
+header nav .nav-more-links{position:absolute;z-index:30;right:0;top:calc(100% + 8px);min-width:190px;max-width:calc(100vw - 32px);padding:8px;background:#fbfdfc;border:1px solid #dbe8dc;border-radius:16px;box-shadow:0 12px 30px #244a3626;white-space:normal}
 header nav .nav-more-links a{display:block;min-height:44px;padding:10px 12px;box-sizing:border-box;font:inherit;color:inherit;text-decoration:none}
-header nav .nav-more-links a:hover,header nav .nav-more-links a:focus-visible{background:#eaf1eb;border-radius:4px}
+body header nav .nav-more-links a:hover,body header nav .nav-more-links a:focus-visible{background:#eaf1eb;border-radius:10px;transform:none}
 @media(max-width:760px){
   header{flex-wrap:wrap}
-  body header nav{position:relative;flex-basis:100%;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+  body header nav{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex-basis:100%;width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:12px;white-space:normal}
+  body header nav>a{padding:6px 3px;line-height:1.4}
+  header nav .nav-more summary{padding:0 8px;gap:6px}
   header nav .nav-more{position:static}
   header nav .nav-more-links{left:0;right:0;top:100%;min-width:0;max-width:100%;box-sizing:border-box}
   body header nav:has(.nav-more[open]){overflow:visible}
