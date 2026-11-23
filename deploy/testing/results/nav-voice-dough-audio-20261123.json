@@ -1,0 +1,37 @@
+{
+  "baseCommit": "b6defa448721df86240199933eba4a3bc99c0da7",
+  "normalization": "peak 80 percent; no device-volume change",
+  "browserAcceptance": "BLOCKED_PLUGIN_NETWORK_POLICY",
+  "assets": [
+    {
+      "file": "inhale.wav",
+      "bytes": 68654,
+      "rawSourceSha256": "36e98fe61e15c04968da522e07bc667d52736916911e65ad1809adec83e67fec",
+      "sha256": "828563f5ce0223c1add95534a15c360adefef0ccac0e5dbe7ba55ca061a91d0c",
+      "rate": 22050,
+      "channels": 1,
+      "sampleWidth": 2,
+      "seconds": 1.55578231292517,
+      "peak": 26214,
+      "rms": 2863.59,
+      "semanticListening": "NOT_VERIFIED",
+      "localHTTP": 200,
+      "mime": "audio/wav"
+    },
+    {
+      "file": "exhale.wav",
+      "bytes": 68050,
+      "rawSourceSha256": "5e511456be43bba952553753d16fa5af59c855168d175f815c7d36b6a0de14e9",
+      "sha256": "21d76e9e019539ced82e73d6abf2aca86607ef836fcd63259d568f7989963571",
+      "rate": 22050,
+      "channels": 1,
+      "sampleWidth": 2,
+      "seconds": 1.5420861678004536,
+      "peak": 26214,
+      "rms": 2799.7,
+      "semanticListening": "NOT_VERIFIED",
+      "localHTTP": 200,
+      "mime": "audio/wav"
+    }
+  ]
+}

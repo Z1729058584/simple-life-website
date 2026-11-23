@@ -8,7 +8,7 @@
 
 语音：旧实现依赖本机中文voice列表，voice未就绪时跳过且当前阶段被记成已播；缓一缓只在阶段变化时通知，开启按钮不立即再播。这些是源码发现的失败机制，不等于已在用户设备重现音频故障。本版用固定同源PCM WAV，不再依赖浏览器语音包；在用户点击开始的同步调用中直接play吸气，开启开关时读取当前练习时钟立即播吸气或呼气，无须退出重进。新阶段先暂停并归零两段音频，不积压队列；关闭/结束/后台/pagehide均停止，旧异步play拒绝不覆盖新状态；播放失败显示未播放提示，不伪装已出声。默认开、没有载入自动播放或麦克风/外部TTS/上传用户文本。
 
-portal/tools/audio/inhale.wav（68656字节）及exhale.wav（68052字节）由本机既有System.Speech、Microsoft Huihui Desktop合成固定“吸气/呼气”，Rate=-1、22050Hz/16bit/mono，不下载语音服务/工具。两页CSP仅添加media-src 'self'，connect-src仍none，不放开外部媒体。31项测试及既有FFmpeg PCM解码验证文件有效，但不是用户已听到的证据；iOS/WebView等仍需实际首播/开关验收。
+portal/tools/audio/inhale.wav及exhale.wav由本机既有System.Speech、Microsoft Huihui Desktop合成固定“吸气/呼气”，Rate=-1、22050Hz/16bit/mono，不下载语音服务/工具。后续波形审查发现原始峰值6182/7807、电平偏弱，已按deploy/tools/normalize-breath-audio.py归一化到80%峰值、无削波，不改设备音量。最终68654/68050字节，源到输出hash及RMS/时长/MIME见testing/results/nav-voice-dough-audio-20261123.json。两页CSP仅添加media-src 'self'，connect-src仍none，不放开外部媒体。31项测试及既有FFmpeg PCM解码验证文件有效，但不是用户已听到或已人工听辨语义的证据；iOS/WebView等仍需实际首播/开关验收。
 
 面团：原每角半径回归圆形改为72独立轮廓节点、局部加权抓点/阻尼弹性/缓慢塑性及面积压力；支持双点拉扯，松手形状保留，复位恢复初形。画布抓握手形/阴影与grab/grabbing光标反馈，抓取仅命中面团或附近边缘；保持泡泡/撕纸、音效/静音和后台释放。全部在视口边界内约束，不保存数据，不用图片/联网。是2D软体近似，不宣称真实物理材料或自交处理已完备。
 
