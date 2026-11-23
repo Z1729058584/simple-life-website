@@ -23,7 +23,7 @@
   }
   #stage{
     position:fixed;inset:0;width:100%;height:100%;display:block;
-    touch-action:none;cursor:pointer;
+    touch-action:none;cursor:grab;
   }
   .layer{position:fixed;left:0;right:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between}
   .top{top:0;padding:calc(14px + env(safe-area-inset-top)) 18px 0}
@@ -87,7 +87,7 @@
   </span>
 </div>
 
-<p class="hint" id="hint">按住揉两下，用力也没关系</p>
+<p class="hint" id="hint">按住面团抓起来，慢慢拉出你的形状</p>
 
 <div class="layer bottom">
   <div class="mats" role="group" aria-label="选择材质">
@@ -267,12 +267,13 @@
   }
 
   /* ---------------- 揉：软体面团 ---------------- */
-  var D = { cx: 0, cy: 0, R: 0, N: 72, ang: [], r: [], v: [], press: null };
+  var D = { cx: 0, cy: 0, R: 0, N: 72, ang: [], r: [], v: [], press: null, nodes: [], grabs: new Map() };
 
   function layoutDough(){
     D.cx = W / 2;
     D.cy = H * 0.44;
     D.R = Math.max(60, Math.min(W * 0.33, H * 0.2));
+    D.nodes=[];D.grabs.clear();
     D.ang.length = D.N;
     D.r.length = D.N;
     D.v.length = D.N;
@@ -280,6 +281,8 @@
       D.ang[i] = i / D.N * Math.PI * 2;
       D.r[i] = D.R;
       D.v[i] = 0;
+      var x=D.cx+Math.cos(D.ang[i])*D.R,y=D.cy+Math.sin(D.ang[i])*D.R;
+      D.nodes.push({x:x,y:y,rx:x,ry:y,vx:0,vy:0});
     }
     D.press = null;
   }
@@ -290,45 +293,52 @@
     return a;
   }
 
-  function stepDough(dt){
-    var cx = D.cx, cy = D.cy, R = D.R, N = D.N;
-    var f = D.press;
-    var fAng = 0, fDist = R * 2, active = false;
-    if(f && f.active){
-      var dx = f.x - cx, dy = f.y - cy;
-      fAng = Math.atan2(dy, dx);
-      fDist = Math.sqrt(dx * dx + dy * dy);
-      active = fDist < R * 2.4;
-    }
-    var damp = Math.exp(-1.6 * dt);
-    var depth = Math.min(Math.max(0, R - fDist), R * 0.42);
-    for(var i = 0; i < N; i++){
-      var target = R;
-      if(active && depth > 0){
-        var da = Math.abs(normAngle(D.ang[i] - fAng));
-        var w = 1 - da / 0.85;
-        if(w > 0){
-          w = w * w * (3 - 2 * w);
-          target = R - depth * w;
-          // 被压下去的地方，两侧微微鼓起
-          var edge = 1 - Math.abs(da - 1.15) / 0.55;
-          if(edge > 0) target += depth * 0.14 * edge * edge;
-        }
-      }
-      D.v[i] += (target - D.r[i]) * 150 * dt;
-      D.v[i] *= damp;
-      D.r[i] += D.v[i] * dt;
-      if(D.r[i] > R * 1.22) D.r[i] = R * 1.22;
-      if(D.r[i] < R * 0.34) D.r[i] = R * 0.34;
-    }
+  function beginDoughGrab(id,p){
+    var inside=false,nearest=Infinity;
+    D.nodes.forEach(function(n,i){
+      var b=D.nodes[(i+1)%D.N];nearest=Math.min(nearest,Math.hypot(n.x-p.x,n.y-p.y));
+      if((n.y>p.y)!==(b.y>p.y) && p.x<(b.x-n.x)*(p.y-n.y)/(b.y-n.y)+n.x)inside=!inside;
+    });
+    if(!inside && nearest>30)return false;
+    var radius=D.R*(inside?0.85:0.55),maxWeight=0;
+    var weights=D.nodes.map(function(n){var w=Math.exp(-Math.pow(Math.hypot(n.x-p.x,n.y-p.y)/radius,2)*2);maxWeight=Math.max(maxWeight,w);return w;});
+    D.grabs.set(id,{x:p.x,y:p.y,weights:weights.map(function(w){return w/maxWeight;}),offsets:D.nodes.map(function(n){return {x:n.x-p.x,y:n.y-p.y};})});
+    return true;
   }
-
-  function doughPoint(i){
-    var k = (i + D.N) % D.N;
-    return {
-      x: D.cx + Math.cos(D.ang[k]) * D.r[k],
-      y: D.cy + Math.sin(D.ang[k]) * D.r[k]
-    };
+  function stepDough(dt){
+    dt=Math.min(dt,0.025);
+    var area=0;
+    D.nodes.forEach(function(n,i){var b=D.nodes[(i+1)%D.N];area+=n.x*b.y-b.x*n.y;});
+    var targetArea=Math.PI*D.R*D.R*2;
+    var pressure=Math.max(-0.5,Math.min(0.5,(targetArea-area)/targetArea))*22;
+    var forces=D.nodes.map(function(n,i){
+      var a=D.nodes[(i+D.N-1)%D.N],b=D.nodes[(i+1)%D.N];
+      var fx=(n.rx-n.x)*18+(a.x+b.x-2*n.x)*22;
+      var fy=(n.ry-n.y)*18+(a.y+b.y-2*n.y)*22;
+      fx+=(b.y-a.y)*pressure;fy+=(a.x-b.x)*pressure;
+      D.grabs.forEach(function(g){var w=g.weights[i];fx+=(g.x+g.offsets[i].x-n.x)*w*190;fy+=(g.y+g.offsets[i].y-n.y)*w*190;});
+      return {x:fx,y:fy};
+    });
+    D.nodes.forEach(function(n,i){
+      n.vx=(n.vx+forces[i].x*dt)*Math.exp(-9*dt);n.vy=(n.vy+forces[i].y*dt)*Math.exp(-9*dt);
+      n.x=Math.max(18,Math.min(W-18,n.x+n.vx*dt));n.y=Math.max(104,Math.min(H-140,n.y+n.vy*dt));
+      if(D.grabs.size){n.rx+=(n.x-n.rx)*dt*2.8;n.ry+=(n.y-n.ry)*dt*2.8;}
+    });
+  }
+  function doughPoint(i){return D.nodes[(i+D.N)%D.N];}
+  function drawGrippingHands(){
+    D.grabs.forEach(function(g){
+      ctx.save();ctx.translate(g.x,g.y);ctx.rotate(-0.3);
+      ctx.shadowColor='rgba(30,10,0,.35)';ctx.shadowBlur=12;ctx.shadowOffsetY=5;
+      ctx.fillStyle='#e6b79b';ctx.strokeStyle='#ad795d';ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.ellipse(0,8,17,20,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      for(var i=0;i<4;i++){
+        ctx.beginPath();ctx.ellipse(-12+i*8,-7-Math.sin(i/3*Math.PI)*4,5,11,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+      ctx.beginPath();ctx.ellipse(-15,9,7,12,-0.65,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;ctx.strokeStyle='rgba(137,83,52,.35)';
+      ctx.beginPath();ctx.moveTo(-7,12);ctx.quadraticCurveTo(1,16,9,10);ctx.stroke();ctx.restore();
+    });
   }
 
   function doughPath(){
@@ -705,6 +715,8 @@
     pointers.set(e.pointerId, { x: p.x, y: p.y });
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     if(mat === 'dough'){
+      if(!beginDoughGrab(e.pointerId,p))return;
+      canvas.style.cursor='grabbing';
       D.press = { x: p.x, y: p.y, active: true };
       spawn(p.x, p.y, 4, 'rgba(255,226,196,.9)', 1.6);
       lastSquish=performance.now();squishSound(1);
@@ -729,6 +741,7 @@
     prev.x = p.x; prev.y = p.y;
 
     if(mat === 'dough'){
+      var grab=D.grabs.get(e.pointerId);if(!grab)return;grab.x=p.x;grab.y=p.y;
       D.press = { x: p.x, y: p.y, active: true };
       if(speed>10 && performance.now()-lastSquish>150){
         lastSquish=performance.now();squishSound(0.4+Math.min(0.45,speed/140));
@@ -747,6 +760,8 @@
 
   function endPointer(e){
     try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch(err){}
+    D.grabs.delete(e.pointerId);
+    if(mat==='dough' && D.grabs.size===0)canvas.style.cursor='grab';
     pointers.delete(e.pointerId);
     if(mat === 'dough' && pointers.size === 0) D.press = null;
     if(mat === 'paper' && pointers.size === 0){ P.down = false; P.last = null; }
@@ -764,7 +779,8 @@
   function clearPointers(){
     var ids=Array.from(pointers.keys());pointers.clear();
     ids.forEach(function(id){try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch(e){}});
-    P.down=false;P.last=null;D.press=null;
+    P.down=false;P.last=null;D.press=null;D.grabs.clear();
+    canvas.style.cursor=mat==='dough'?'grab':'pointer';
   }
   function pause(){
     running=false;if(raf)cancelAnimationFrame(raf);raf=0;lastT=0;
@@ -783,6 +799,7 @@
     if(mat === 'dough'){
       stepDough(dt);
       drawDough();
+      drawGrippingHands();
     }else if(mat === 'bubble'){
       drawBubbles(dt, t);
     }else{
@@ -795,7 +812,7 @@
 
   /* ---------------- UI ---------------- */
   var HINTS = {
-    dough: '按住揉两下，用力也没关系',
+    dough: '按住面团抓起来，慢慢拉出你的形状',
     bubble: '点一下，或者一路按过去',
     paper: '按住拖动，把纸撕开'
   };
@@ -803,6 +820,7 @@
   function setMat(next){
     clearPointers();
     mat = next;
+    canvas.style.cursor=mat==='dough'?'grab':'pointer';
     hintEl.textContent = HINTS[mat] || '';
     hintEl.classList.remove('gone');
     hinted = false;
