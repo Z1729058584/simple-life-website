@@ -5,6 +5,6 @@
   "navigation": {"pageCount": 6, "viewportWidths": [320, 390, 1280], "casesPassed": 18, "includesKeyboardAndHitTesting": true},
   "breathingTools": {"count": 2, "actualMediaPlayStateAndProgressPassed": true, "initialSilencePassed": true, "muteStopsPassed": true, "reenableResumesPassed": true, "humanListeningVerified": false},
   "desktopDough": {"dragPassed": true, "retainsShapeAfterRelease": true, "initialOutlineWidth": 304, "stretchedOutlineWidthApproximate": 405, "resetImmediateOutlineWidth": 304, "laterFrameOutlineWidth": 304, "resetPassed": true},
-  "multiPointer": {"vmTwoPointerSimulationPassed": true, "actualBrowserMultiTouchVerified": false, "hardwareTouchVerified": false},
+  "multiPointer": {"vmTwoPointerSimulationPassed": true, "actualBrowserMultiTouchVerified": true, "method": "Coordinator CDP two-touch scheduling in browser touch emulation", "testedCandidate": "3002751b0afd141f656fd531cdc24e89da267b77", "viewport": {"width": 390, "height": 844}, "twoTrustedTouchPointerDownsObserved": true, "independentPointerUpsObserved": true, "initialOutlineWidth": 257.4, "afterReleaseOutlineWidth": 347.25, "afterResetOutlineWidth": 257.4, "hardwareTouchVerified": false},
   "screenshotOrVideoProducedByThisChat": false
 }
