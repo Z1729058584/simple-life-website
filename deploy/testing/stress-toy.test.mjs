@@ -6,7 +6,7 @@ const html=fs.readFileSync(new URL('../../portal/tools/stress_toy/index.html',im
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function harness(){
  const nodes=new Map(),events={},windowEvents={},frames=new Map(),captures=new Set(),calls={closed:0,created:0,vibrations:[],draws:0};let id=0;
- const graphics=new Proxy({}, {get:(o,k)=>o[k]??(o[k]=()=>{calls.draws++;return {addColorStop(){}};})});
+ const graphics=new Proxy({}, {get:(o,k)=>o[k]??(o[k]=(...args)=>{calls.draws++;if(k==='beginPath')calls.path=[];if(k==='quadraticCurveTo'){calls.path.push(args.slice(0,2));if(calls.path.length===72)calls.lastDoughPath=calls.path.slice();}return {addColorStop(){}};})});
  function node(){return {style:{},events:{},clientWidth:320,clientHeight:640,classList:{add(){},remove(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(k,v){this[k]=v;},getAttribute(){return this.mat;},getBoundingClientRect(){return {left:0,top:0};},getContext(){return graphics;},setPointerCapture(i){captures.add(i);},hasPointerCapture(i){return captures.has(i);},releasePointerCapture(i){captures.delete(i);}};}
  const mats=['dough','bubble','paper'].map(mat=>Object.assign(node(),{mat}));
  const document={hidden:false,getElementById(k){if(!nodes.has(k))nodes.set(k,node());return nodes.get(k);},querySelectorAll(){return mats;},createElement:node,addEventListener(k,v){events[k]=v;}};
@@ -49,7 +49,19 @@ test('grab pulls a local region, retains sculpted shape after release, reset res
  canvas.events.pointerup({pointerId:1});step(200);assert.equal(d.grabs.size,0);
  assert.ok(d.nodes.some((n,i)=>Math.hypot(n.x-before[i].x,n.y-before[i].y)>20));
  assert.ok(d.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)&&n.x>=18&&n.x<=302));
+ const draws=h.calls.draws;
  h.nodes.get('btnReset').events.click();assert.ok(d.nodes.every((n,i)=>Math.hypot(n.x-before[i].x,n.y-before[i].y)<0.001));
+ assert.ok(h.calls.draws>draws,'reset draws immediately before any RAF');
+ assert.equal(h.calls.lastDoughPath.length,72);
+ assert.ok(h.calls.lastDoughPath.every(([x,y])=>Math.abs(Math.hypot(x-d.cx,y-d.cy)-d.R)<0.001),'immediate rendered outline is circular');
+ step(120);
+ const radii=d.nodes.map(n=>Math.hypot(n.x-d.cx,n.y-d.cy));
+ assert.ok(Math.max(...radii)-Math.min(...radii)<0.01,'later frames remain circular');
  down(2,70,280);down(3,250,280);assert.equal(d.grabs.size,2);
+ canvas.events.pointermove({pointerId:2,clientX:24,clientY:230,preventDefault(){}});
+ canvas.events.pointermove({pointerId:3,clientX:296,clientY:330,preventDefault(){}});step(80);
+ canvas.events.pointerup({pointerId:2});assert.equal(d.grabs.size,1);assert.ok(d.grabs.has(3));
+ canvas.events.pointermove({pointerId:3,clientX:260,clientY:400,preventDefault(){}});step(40);
+ assert.ok(d.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)));
  h.windowEvents.pagehide();assert.equal(d.grabs.size,0);assert.equal(h.captures.size,0);
 });

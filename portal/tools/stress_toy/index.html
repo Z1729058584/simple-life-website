@@ -847,7 +847,13 @@
 
   document.getElementById('btnReset').addEventListener('click', function(){
     clearPointers();
-    if(mat === 'dough') layoutDough();
+    if(mat === 'dough') {
+      layoutDough();
+      parts.forEach(function(p){p.on=false;});
+      lastT=0;
+      clear();
+      drawDough();
+    }
     else if(mat === 'bubble'){ B.refillAt = 0; refillBubbles(); }
     else buildPaper();
     buzz(8);
